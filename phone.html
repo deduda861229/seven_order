@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2f7d4f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="가게 접수">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>가게 접수</title>
+<style>
+html,body{margin:0;height:100%;background:#fff;font-family:system-ui,"Noto Sans KR","Malgun Gothic",sans-serif}
+.app{display:flex;flex-direction:column;height:100%;padding-top:env(safe-area-inset-top,0px)}
+.tabs{display:flex;gap:0;flex:0 0 auto}
+.tabs button{flex:1;font:inherit;font-size:17px;font-weight:800;padding:13px 8px;border:0;color:#fff;opacity:.55;cursor:pointer}
+.tabs button[aria-selected="true"]{opacity:1;box-shadow:inset 0 -4px 0 #fff}
+#t1{background:#2f7d4f}#t2{background:#c2410c}
+.badge{display:inline-block;min-width:22px;margin-left:6px;padding:0 7px;border-radius:99px;background:#fff;color:#111;font-size:14px;line-height:22px}
+.badge.on{background:#ffd23f}
+.frames{flex:1;position:relative;min-height:0}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+iframe[hidden]{display:none}
+</style></head>
+<body><div class="app">
+<div class="tabs" role="tablist">
+ <button id="t1" role="tab" aria-selected="true">편의점<span class="badge" id="b1">-</span></button>
+ <button id="t2" role="tab" aria-selected="false">과빙당<span class="badge" id="b2">-</span></button>
+</div>
+<div class="frames">
+ <iframe id="f1" title="편의점 접수" src="store.html"></iframe>
+ <iframe id="f2" title="과빙당 접수" src="store.html?shop=bingsu" hidden></iframe>
+</div></div>
+<script>
+const T=[1,2].map(i=>({t:document.getElementById("t"+i),f:document.getElementById("f"+i),b:document.getElementById("b"+i)}));
+function show(k){T.forEach((o,i)=>{o.f.hidden=i!==k;o.t.setAttribute("aria-selected",i===k)});try{localStorage.setItem("phoneTab",k)}catch(e){}}
+T.forEach((o,i)=>o.t.addEventListener("click",()=>show(i)));
+let k=0;try{k=+localStorage.getItem("phoneTab")||0}catch(e){}
+show(k===1?1:0);
+// 탭 이름 옆에 '출력 전 주문 N건' 숫자 표시 (읽을 수 없으면 그냥 비워 둠)
+setInterval(()=>T.forEach(o=>{try{const m=/출력 전 주문\s*(\d+)/.exec(o.f.contentDocument.getElementById("stCount").textContent);if(m){o.b.textContent=m[1];o.b.classList.toggle("on",+m[1]>0)}}catch(e){}}),2000);
+</script></body></html>
