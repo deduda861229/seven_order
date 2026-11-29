@@ -35,6 +35,12 @@
   .tag.ok { background:#e3f5ea; color:var(--brand); }
   .empty { color:var(--sub); font-size:14px; text-align:center; padding:18px 0; }
   #setup[hidden], #live[hidden] { display:none; }
+  .colors { display:flex; gap:14px; flex-wrap:wrap; margin:4px 0 6px; }
+  .colors label { position:relative; display:flex; gap:6px; align-items:center; margin:0; color:var(--ink); font-size:14px; cursor:pointer; }
+  .colors input { position:absolute; opacity:0; width:0; height:0; }
+  .colors i { width:26px; height:26px; border-radius:50%; display:inline-block; }
+  .colors input:checked + i { outline:3px solid var(--ink); outline-offset:2px; }
+  .colors input:focus-visible + i { outline:3px solid var(--ink); outline-offset:2px; }
 
   /* ===== 영수증(80mm) : 화면에선 숨기고 인쇄할 때만 보임 ===== */
   #receipt { display:none; }
@@ -64,7 +70,7 @@
 </head>
 <body>
 <header>
-  <h1>🧾 가게 주문 접수</h1>
+  <h1 id="shopTitle">🧾 가게 주문 접수</h1>
   <span class="stat" id="roleTag"></span>
   <span class="stat" id="stConn">대기 중</span>
   <span class="stat" id="stCount">새 주문 0건</span>
@@ -74,7 +80,11 @@
   <!-- 처음 한 번 설정 -->
   <section class="card" id="setup">
     <h2>처음 한 번만 설정해 주세요</h2>
-    <label>서버 주소 (Apps Script 웹앱 URL — 편의점 주문페이지 관리자 화면의 '서버 주소'와 같은 주소)</label>
+    <label>가게 이름 (화면 맨 위와 영수증 맨 위에 표시돼요)</label>
+    <input type="text" id="inName" maxlength="24" placeholder="예: 세븐일레븐 편의점 배달 / 과빙당 빙수">
+    <label>화면 색 (화면을 나눠 쓸 때 구분하기 쉬워요)</label>
+    <div id="colors" class="colors"></div>
+    <label>서버 주소 (Apps Script 웹앱 URL — 이 가게의 주문페이지 관리자 화면에 넣은 '서버 주소'와 같은 주소)</label>
     <input type="text" id="inUrl" placeholder="https://script.google.com/macros/s/…/exec">
     <label>관리자 PIN</label>
     <input type="password" id="inPin" inputmode="numeric" placeholder="PIN">
@@ -119,7 +129,16 @@
 <script>
 (function () {
   const $ = id => document.getElementById(id);
-  const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; };
+  // 같은 컴퓨터에서 가게마다 따로 열 수 있게: store.html?shop=bingsu 처럼 열면 그 가게 전용 설정이 따로 저장돼요
+  const SHOP = (new URLSearchParams(location.search).get("shop") || "").replace(/[^\w-]/g, "");
+  const LS = (k, v) => { const key = SHOP ? k + "_" + SHOP : k; try { if (v === undefined) return localStorage.getItem(key); localStorage.setItem(key, v); } catch (e) {} return null; };
+  const COLORS = [["초록", "#0a7a3f"], ["주황", "#d9560b"], ["파랑", "#1f5fbf"], ["보라", "#7a3fb0"], ["빨강", "#c0392b"]];
+  let shopName = LS("sevenStoreName") || "세븐일레븐 편의점 배달", shopColor = LS("sevenStoreColor") || COLORS[0][1];
+  function applyShop() {
+    $("shopTitle").textContent = "🧾 " + shopName + " · 접수";
+    document.title = shopName + " 접수";
+    document.documentElement.style.setProperty("--brand", shopColor);
+  }
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const won = n => Number(n).toLocaleString("ko-KR") + "원";
   const POLL_MS = 5000;
@@ -156,12 +175,13 @@
     const items = (o.items || []).map(i => `
       <div class="it"><span class="bx">☐</span><span class="nm">${esc(i.n)}${i.o ? " [" + esc(i.o) + "]" : ""}</span><span class="qt">×${esc(i.q)}</span></div>
       <div class="amt">${won(i.u)} × ${esc(i.q)} = ${won(i.a)}${i.d ? " (할인적용)" : ""}</div>`).join("");
+    const req = o.req ? `<div class="tb">★ 요청사항<br>${esc(o.req)}</div>` : "";
     const tob = o.tobacco ? `<div class="tb">★ 담배 요청 (최소주문 미포함)<br>${esc(o.tobacco)}<br><span class="sm">※ 재고·금액 확인 후 안내</span></div>` : "";
     const feeLine = o.fee === null || o.fee === undefined
       ? `<div class="tt"><span>배달비</span><span>별도 안내</span></div><div class="fin"><span>상품합계</span><span>${won(o.sum)}</span></div><div class="sm">※ 물품 확인 후 배달비 포함 금액 안내</div>`
       : `<div class="tt"><span>배달비${o.pension ? " (" + esc(o.pension) + ")" : ""}</span><span>${o.fee ? won(o.fee) : "무료"}</span></div><div class="fin"><span>최종금액</span><span>${won(o.final)}</span></div>${o.tobacco ? '<div class="sm">(담배 제외 금액)</div>' : ""}`;
     return `
-      <div class="c ttl">세븐일레븐 편의점 배달</div>
+      <div class="c ttl">${esc(shopName)}</div>
       <div class="c sm">${when}</div>
       <div class="c" style="font-size:28px;font-weight:800;letter-spacing:2px">No. ${esc(no)}</div>
       <div class="hr2"></div>
@@ -172,6 +192,7 @@
       <div class="hr2"></div>
       ${items}
       ${tob}
+      ${req}
       <div class="hr"></div>
       <div class="tt"><span>상품합계</span><span>${won(o.sum)}</span></div>
       ${o.disc > 0 ? `<div class="tt"><span>교차할인</span><span>-${won(o.disc)}</span></div>` : ""}
@@ -243,7 +264,7 @@
     const btns = mode === "req" ? "" : `<button class="${mode === "new" ? "main" : ""}" data-id="${esc(r.id)}" data-new="${mode === "new" ? 1 : 0}">${label}</button>${mode === "new" ? ` <button data-id="${esc(r.id)}" data-skip="1">숨기기</button>` : ""}`;
     return `<div class="ord ${mode !== "done" ? "new" : ""}"><div class="top"><span><b class="no">${esc(o.no || String(r.id).slice(-4).toUpperCase())}</b> <b class="place">${esc(o.place)}</b> <span class="meta">${hm} · ${esc(o.phone)}</span></span>
       <span>${tag} ${btns}</span></div>
-      <ul>${lines}</ul>${o.tobacco ? `<div class="meta">🚬 담배: ${esc(o.tobacco)}</div>` : ""}
+      <ul>${lines}</ul>${o.tobacco ? `<div class="meta">🚬 담배: ${esc(o.tobacco)}</div>` : ""}${o.req ? `<div class="meta">📝 요청: ${esc(o.req)}</div>` : ""}
       <div class="meta">상품 ${won(o.sum)}${o.final != null ? " · 최종 " + won(o.final) : " · 배달비 별도"}</div></div>`;
   }
   function render() {
@@ -277,6 +298,9 @@
 
   function start() {
     URL_ = $("inUrl").value.trim(); PIN = $("inPin").value.trim();
+    shopName = $("inName").value.trim() || "세븐일레븐 편의점 배달";
+    shopColor = (document.querySelector('input[name=color]:checked') || {}).value || shopColor;
+    LS("sevenStoreName", shopName); LS("sevenStoreColor", shopColor); applyShop();
     if (!/^https:\/\/script\.google\.com\//.test(URL_)) { alert("서버 주소를 확인해 주세요. (https://script.google.com/… 로 시작)"); return; }
     if (!PIN) { alert("PIN을 입력해 주세요."); return; }
     role = (document.querySelector('input[name=role]:checked') || {}).value || role; LS("sevenStoreRole", role); applyRole();
@@ -297,9 +321,15 @@
   $("btnTest").onclick = testPrint;
   $("btnSetup").onclick = () => { running = false; $("live").hidden = true; $("setup").hidden = false; };
   document.addEventListener("visibilitychange", () => { if (!document.hidden && running) { try { navigator.wakeLock && navigator.wakeLock.request("screen").catch(() => {}); } catch (e) {} poll(); } });
+  $("colors").innerHTML = COLORS.map(([n, c]) => `<label><input type="radio" name="color" value="${c}"><i style="background:${c}"></i>${n}</label>`).join("");
+  (document.querySelector(`input[name=color][value="${shopColor}"]`) || {}).checked = true;
+  $("inName").value = shopName; applyShop();
   $("inUrl").value = URL_; $("inPin").value = PIN;
   (document.querySelector(`input[name=role][value=${role}]`) || {}).checked = true; applyRole();
   setInterval(poll, POLL_MS);
+  // 저장된 설정이 있으면 새로고침·앱 아이콘으로 열 때 설정 화면 없이 바로 주문 받기 시작 (설정을 바꾸려면 ⚙ 설정)
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}   // 브라우저가 저장값을 함부로 지우지 않게 요청
+  if (/^https:\/\/script\.google\.com\//.test(URL_) && PIN && !/[?&]setup=1/.test(location.search)) start();
 })();
 </script>
 </body>
