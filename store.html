@@ -96,11 +96,12 @@
     <label style="color:var(--ink);margin-top:12px">이 기기는?</label>
     <label style="display:flex;gap:8px;align-items:center;color:var(--ink);margin:4px 0"><input type="radio" name="role" value="laptop"> 💻 가게 노트북 (영수증 프린터 연결됨 · 출력 담당)</label>
     <label style="display:flex;gap:8px;align-items:center;color:var(--ink);margin:4px 0"><input type="radio" name="role" value="phone"> 📱 스마트폰 (목록 확인 · 노트북으로 출력 요청)</label>
+    <label style="display:flex;gap:8px;align-items:center;color:var(--ink);margin:10px 0 0"><input type="checkbox" id="inAuto"> 🖨 자동 출력 (노트북에서 새 주문이 들어오면 바로 영수증 출력 · 같은 주문은 한 번만)</label>
     <div class="row" style="margin-top:14px">
       <button class="main big" id="btnStart">▶ 주문 받기 시작</button>
       <button id="btnTest0">🖨 테스트 출력만 해보기</button>
     </div>
-    <p class="hint">• 손님이 카톡 주문 버튼을 누르면 이 화면에 주문이 쌓여요. 카톡으로 실제 주문이 온 것만 <b>[🖨 출력]</b>을 눌러 주세요.<br>
+    <p class="hint">• 손님이 카톡 주문 버튼을 누르면 이 화면에 주문이 쌓여요. <b>자동 출력</b>을 켜 두면 노트북이 새 주문을 바로 출력해요. 꺼 두면 카톡으로 실제 주문이 온 것만 <b>[🖨 출력]</b>을 눌러 주세요.<br>
     • 이 창을 닫지 말고 열어 두세요. (몇 초마다 자동으로 새 주문을 불러와요)<br>
     • <b>노트북 + 폰 같이 쓰기:</b> 노트북에서는 "💻 노트북", 폰에서는 "📱 스마트폰"을 고르세요. 폰에서 [📤 노트북으로 출력]을 누르면 가게 노트북이 받아서 영수증을 출력해요.<br>
     • 인쇄창이 매번 뜨지 않게 하려면 크롬 바로가기에 <b>--kiosk-printing</b> 설정이 필요해요. (채팅 안내 참고)</p>
@@ -161,6 +162,9 @@
   let printed = new Set();
   try { printed = new Set(JSON.parse(LS("sevenStorePrinted") || "[]")); } catch (e) {}
   const savePrinted = () => LS("sevenStorePrinted", JSON.stringify([...printed].slice(-300)));
+  let autoPrint = LS("sevenStoreAuto") !== "0";      // 노트북: 새 주문 자동 출력 (기본 켜짐)
+  const autoTried = new Set();                        // 이미 자동 출력 시도한 주문 (같은 주문 두 번 시도 안 함)
+  const AUTO_MAX_AGE = 30 * 60 * 1000;                // 30분 넘은 옛 주문은 자동 출력하지 않음 (처음 켰을 때 한꺼번에 쏟아지는 것 방지)
   let pending = [], requested = [], recent = [], queue = [], knownNew = new Set(), lastBeep = 0, ac = null;
 
   // ----- 알림음 -----
@@ -224,12 +228,26 @@
     pending = pending.filter(x => !ids.includes(x.id)); render();
     try { await post({ action: "printed", pin: PIN, ids, status: status || "" }); } catch (e) {}
   }
+  async function claimOrder(id) {                    // 서버에 "이 주문 내가 출력할게요" → true 성공 / false 다른 기기가 이미 출력 / null 연결 실패
+    try { const d = await post({ action: "claim", pin: PIN, ids: [id] }); return (d.claimed || []).includes(id); }
+    catch (e) {
+      if (/형식/.test(e.message || "")) { $("msg").textContent = "⚠ 서버(Code.gs)를 새 버전으로 업데이트하면 여러 기기에서 중복 출력이 막혀요."; return true; }
+      return null;
+    }
+  }
   async function runQueue() {
     if (printing) return;
     printing = true;
     try {
       while (queue.length) {
         const r = queue.shift();
+        if (r.auto) {                                  // 자동 출력: 먼저 선점해서 한 곳에서만 출력
+          const c = await claimOrder(r.id);
+          if (c === null) { autoTried.delete(r.id); continue; }   // 연결 실패 → 다음 확인 때 다시 시도
+          printed.add(r.id); savePrinted(); pending = pending.filter(x => x.id !== r.id);
+          if (c) await printOrder(r);
+          render(); continue;
+        }
         await printOrder(r);
         if (!r.test) await markPrinted([r.id]);
         render();
@@ -254,6 +272,12 @@
       recent = (d.recent || []).slice().reverse();
       requested = d.requested || [];
       if (role === "laptop") requested.forEach(r => { const k = r.id + "|" + r.printedAt; if (!doneReq.has(k)) { doneReq.add(k); enqueue({ ...r, reqKey: k }); } });   // 폰에서 요청한 주문은 바로 출력
+      if (role === "laptop" && autoPrint) pending.forEach(r => {   // 새 주문 자동 출력 (최근 30분 안에 들어온 것만)
+        if (autoTried.has(r.id) || queue.some(x => x.id === r.id)) return;
+        autoTried.add(r.id);
+        if (Date.now() - (Number(r.order.t) || 0) > AUTO_MAX_AGE) return;
+        beep(2); enqueue({ ...r, auto: true });
+      });
       $("stConn").textContent = "● 연결됨 " + new Date().toLocaleTimeString("ko-KR", { hour12: false });
       $("stConn").classList.remove("bad"); $("msg").textContent = "";
       render();
@@ -333,7 +357,8 @@
     LS("sevenStoreName", shopName); LS("sevenStoreColor", shopColor); applyShop();
     if (!/^https:\/\/script\.google\.com\//.test(URL_)) { alert("서버 주소를 확인해 주세요. (https://script.google.com/… 로 시작)"); return; }
     if (!PIN) { alert("PIN을 입력해 주세요."); return; }
-    role = (document.querySelector('input[name=role]:checked') || {}).value || role; LS("sevenStoreRole", role); applyRole();
+    role = (document.querySelector('input[name=role]:checked') || {}).value || role; LS("sevenStoreRole", role);
+    autoPrint = $("inAuto").checked; LS("sevenStoreAuto", autoPrint ? "1" : "0"); applyRole();
     LS("sevenStoreUrl", URL_); LS("sevenStorePin", PIN);
     $("setup").hidden = true; $("live").hidden = false;
     running = true; poll();
@@ -342,7 +367,7 @@
   function applyRole() {
     const ph = role === "phone";
     $("btnTest").style.display = ph ? "none" : ""; $("btnTest0").style.display = ph ? "none" : "";
-    $("roleTag").textContent = ph ? "📱 스마트폰" : "💻 노트북";
+    $("roleTag").textContent = ph ? "📱 스마트폰" : "💻 노트북" + (autoPrint ? " · 자동출력" : "");
     render();
   }
   $("btnStart").onclick = start;
@@ -355,6 +380,7 @@
   (document.querySelector(`input[name=color][value="${shopColor}"]`) || {}).checked = true;
   $("inName").value = shopName; applyShop();
   $("inUrl").value = URL_; $("inPin").value = PIN;
+  $("inAuto").checked = autoPrint;
   (document.querySelector(`input[name=role][value=${role}]`) || {}).checked = true; applyRole();
   setInterval(poll, POLL_MS);
   // 저장된 설정이 있으면 새로고침·앱 아이콘으로 열 때 설정 화면 없이 바로 주문 받기 시작 (설정을 바꾸려면 ⚙ 설정)
