@@ -164,6 +164,8 @@
   const savePrinted = () => LS("sevenStorePrinted", JSON.stringify([...printed].slice(-300)));
   let autoPrint = LS("sevenStoreAuto") !== "0";      // 노트북: 새 주문 자동 출력 (기본 켜짐)
   const autoTried = new Set();                        // 이미 자동 출력 시도한 주문 (같은 주문 두 번 시도 안 함)
+  const QUIET_START = 23, QUIET_END = 10;           // 영업시간 밖(밤 11시~아침 10시)에는 자동 출력을 쉼 → 주문은 화면에 쌓이고, 필요한 건 직접 눌러서 출력
+  const isQuiet = ms => { const h = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Seoul", hour: "numeric", hour12: false }).format(new Date(ms))) % 24; return h >= QUIET_START || h < QUIET_END; };
   const AUTO_MAX_AGE = 30 * 60 * 1000;                // 30분 넘은 옛 주문은 자동 출력하지 않음 (처음 켰을 때 한꺼번에 쏟아지는 것 방지)
   let pending = [], requested = [], recent = [], queue = [], knownNew = new Set(), lastBeep = 0, ac = null;
 
@@ -274,12 +276,14 @@
       if (role === "laptop") requested.forEach(r => { const k = r.id + "|" + r.printedAt; if (!doneReq.has(k)) { doneReq.add(k); enqueue({ ...r, reqKey: k }); } });   // 폰에서 요청한 주문은 바로 출력
       if (role === "laptop" && autoPrint) pending.forEach(r => {   // 새 주문 자동 출력 (최근 30분 안에 들어온 것만)
         if (autoTried.has(r.id) || queue.some(x => x.id === r.id)) return;
+        if (isQuiet(Date.now())) return;                       // 지금이 영업시간 밖이면 자동 출력 안 함 (시도 기록도 안 남겨 둠)
         autoTried.add(r.id);
         if (Date.now() - (Number(r.order.t) || 0) > AUTO_MAX_AGE) return;
+        if (isQuiet(Number(r.order.t) || 0)) return;           // 영업시간 밖에 들어온 주문은 아침이 되어도 자동 출력 안 함 (직접 출력)
         beep(2); enqueue({ ...r, auto: true });
       });
       $("stConn").textContent = "● 연결됨 " + new Date().toLocaleTimeString("ko-KR", { hour12: false });
-      $("stConn").classList.remove("bad"); $("msg").textContent = "";
+      $("stConn").classList.remove("bad"); $("msg").textContent = (role === "laptop" && autoPrint && isQuiet(Date.now())) ? "🌙 영업시간 밖(밤 11시~아침 10시): 자동 출력 쉬는 중 — 필요한 주문은 직접 출력하세요" : "";
       render();
     } catch (e) {
       $("stConn").textContent = "⚠ 연결 끊김"; $("stConn").classList.add("bad");
