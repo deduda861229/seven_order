@@ -176,6 +176,7 @@
 
   let URL_ = LS("sevenStoreUrl") || "", PIN = LS("sevenStorePin") || "";
   let sound = true, running = false, polling = false, printing = false;
+  let pollStart = 0, lastOk = 0;                      // 확인(poll) 시작 시각 / 마지막으로 성공한 시각 (멈춤 감시용)
   let printed = new Set();
   try { printed = new Set(JSON.parse(LS("sevenStorePrinted") || "[]")); } catch (e) {}
   const savePrinted = () => LS("sevenStorePrinted", JSON.stringify([...printed].slice(-300)));
@@ -338,17 +339,24 @@
   function enqueue(r) { if (queue.some(x => x.id === r.id)) return; queue.push(r); runQueue(); }
 
   // ----- 서버 통신 -----
-  async function post(body) {
-    const res = await fetch(URL_, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) });
-    const d = await res.json();
-    if (!d.ok) throw new Error(d.error || "서버 오류");
-    return d;
+  async function post(body, timeoutMs) {
+    // timeoutMs: 주문 확인(orders)에만 사용. 서버가 응답 없이 멈춰도 15초 뒤 끊고 다시 확인합니다. (출력 선점·완료 표시는 시간 제한 없음 → 중복/누락 방지)
+    const ctl = timeoutMs ? new AbortController() : null, to = ctl ? setTimeout(() => ctl.abort(), timeoutMs) : 0;
+    try {
+      const res = await fetch(URL_, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined });
+      const d = await res.json();
+      if (!d.ok) throw new Error(d.error || "서버 오류");
+      return d;
+    } catch (e) { if (e && e.name === "AbortError") throw new Error("서버 응답이 늦어요"); throw e; }
+    finally { if (to) clearTimeout(to); }
   }
   async function poll() {
-    if (!running || polling) return;
-    polling = true;
+    if (!running) return;
+    if (polling && Date.now() - pollStart > 30000) polling = false;   // 이전 확인이 30초 넘게 멈춰 있으면 풀고 다시 확인
+    if (polling) return;
+    polling = true; pollStart = Date.now();
     try {
-      const d = await post({ action: "orders", pin: PIN });
+      const d = await post({ action: "orders", pin: PIN }, 15000);
       pending = (d.pending || []).filter(x => !printed.has(x.id));
       recent = (d.recent || []).slice().reverse();
       requested = d.requested || [];
@@ -361,6 +369,7 @@
         if (isQuiet(Number(r.order.t) || 0)) return;           // 영업시간 밖에 들어온 주문은 아침이 되어도 자동 출력 안 함 (직접 출력)
         beep(2); enqueue({ ...r, auto: true });
       });
+      lastOk = Date.now();
       $("stConn").textContent = "● 연결됨 " + new Date().toLocaleTimeString("ko-KR", { hour12: false });
       $("stConn").classList.remove("bad"); $("msg").textContent = (role === "laptop" && autoPrint && isQuiet(Date.now())) ? "🌙 영업시간 밖(밤 11시~아침 10시): 자동 출력 쉬는 중 — 필요한 주문은 직접 출력하세요" : "";
       render();
@@ -465,7 +474,15 @@
   $("inUrl").value = URL_; $("inPin").value = PIN;
   $("inAuto").checked = autoPrint;
   (document.querySelector(`input[name=role][value=${role}]`) || {}).checked = true; applyRole();
-  setInterval(poll, POLL_MS);
+  const pollTick = () => { if (Date.now() - pollStart >= POLL_MS - 500) poll(); };   // 타이머 두 개가 겹쳐도 5초에 한 번만 서버에 물어봄
+  setInterval(pollTick, POLL_MS);
+  // 브라우저가 화면 뒤에 있는 탭의 타이머를 늦추는 것을 막기 위해, 별도 작업자(Worker)가 5초마다 확인을 깨워 줍니다. (지원 안 되면 위 타이머만 사용)
+  try {
+    const wk = new Worker(URL.createObjectURL(new Blob(["setInterval(function(){postMessage(1)}," + POLL_MS + ")"], { type: "text/javascript" })));
+    wk.onmessage = () => { pollTick(); if (running && lastOk && Date.now() - lastOk > 60000) { $("stConn").textContent = "⚠ 확인이 멈췄어요 — 다시 시도 중"; $("stConn").classList.add("bad"); } };
+  } catch (e) {}
+  window.addEventListener("online", () => { if (running) poll(); });
+  window.addEventListener("focus", () => { if (running) poll(); });
   // 저장된 설정이 있으면 새로고침·앱 아이콘으로 열 때 설정 화면 없이 바로 주문 받기 시작 (설정을 바꾸려면 ⚙ 설정)
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}   // 브라우저가 저장값을 함부로 지우지 않게 요청
   if (/^https:\/\/script\.google\.com\//.test(URL_) && PIN && !/[?&]setup=1/.test(location.search)) start();
