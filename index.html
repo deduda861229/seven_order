@@ -633,6 +633,25 @@
     .btn-kakao .sg-ico { vertical-align: middle; margin-left: 6px; }
     .guide-text.sg-note { color: #b71c1c; font-size: 14.5px; line-height: 1.55; font-weight: 600; }
     .guide-text.sg-note strong { color: #b71c1c; }
+    .btn-order-main { font-size: 21px; padding: 20px 12px; border-radius: 16px; box-shadow: 0 4px 0 #d4b800, 0 8px 18px rgba(0,0,0,.14); letter-spacing: -.3px; margin-bottom: 14px; }
+    .btn-order-main .oe { font-size: 26px; vertical-align: -3px; margin-right: 4px; }
+    .btn-order-main:disabled { background: #e6e8eb; color: #6b7280; box-shadow: none; cursor: default; }
+    .btn-confirm { width: 100%; background: #fff; color: var(--primary-dark); border: 2px solid var(--primary); border-radius: 14px; padding: 14px; font-size: 16.5px; font-weight: 800; cursor: pointer; }
+    .btn-confirm:disabled { background: #f3f4f6; color: #9ca3af; border-color: #e5e7eb; cursor: default; }
+    .pay-opts { display: grid; gap: 8px; }
+    .pay-opt { display: flex !important; gap: 10px; align-items: flex-start; border: 1.5px solid var(--border); border-radius: 12px; padding: 12px; cursor: pointer; margin: 0 !important; background: #fff; }
+    .pay-opt input { margin-top: 3px; width: 20px; height: 20px; accent-color: var(--primary); flex-shrink: 0; }
+    .pay-opt b { font-size: 15.5px; color: var(--text); display: block; }
+    .pay-opt small { display: block; font-size: 12.5px; color: var(--subtext); font-weight: 500; line-height: 1.5; margin-top: 3px; }
+    .pay-opt:has(input:checked) { border-color: var(--primary); background: #effaf5; }
+    .rc-doc { font-size: 14px; line-height: 1.6; }
+    .rc-doc .rc-no { text-align: center; font-size: 26px; font-weight: 900; letter-spacing: 1px; color: var(--primary); }
+    .rc-doc .rc-row { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; }
+    .rc-doc .rc-row span:first-child { color: var(--subtext); flex-shrink: 0; }
+    .rc-doc .rc-row span:last-child { text-align: right; font-weight: 700; }
+    .rc-doc hr { border: 0; border-top: 1px dashed #c8ccd2; margin: 10px 0; }
+    .rc-doc .rc-it { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; }
+    .rc-doc .rc-tot { font-size: 18px; font-weight: 900; color: var(--primary-dark); }
   </style>
 </head>
 <body>
@@ -666,7 +685,7 @@
       <div class="sum" id="cartTotalPrice">0원</div>
     </div>
     <button class="order-open-btn" id="openCartBtn" type="button" aria-label="장바구니 보기">장바구니<span class="cart-badge" id="cartBadge" hidden="">0</span></button>
-    <button class="order-open-btn" id="openOrderBtn" disabled="">주문서 확인 및 전송</button>
+    <button class="order-open-btn" id="openOrderBtn" disabled="">주문서 확인 및 주문하기</button>
   </div>
 </div>
 
@@ -674,7 +693,7 @@
 <div class="modal-backdrop" id="orderModal">
   <div class="modal">
     <div class="modal-header">
-      <h2>주문서 확인 및 카톡 전송</h2>
+      <h2>주문서 확인 및 주문하기</h2>
       <button class="close-btn" id="closeModalBtn">×</button>
     </div>
 
@@ -699,13 +718,57 @@
       <p class="field-help">🪪 술·담배는 수령 시 신분증을 확인해요. (미성년자 판매 불가)</p>
     </div>
 
+    <div class="field-group" id="payGroup">
+      <label>결제 수단 (필수)</label>
+      <div class="pay-opts">
+        <label class="pay-opt"><input type="radio" name="payMethod" value="계좌이체"><span><b>계좌이체</b></span></label>
+        <div class="acct" id="acctBox" style="display:none"></div>
+        <label class="pay-opt"><input type="radio" name="payMethod" value="카드결제"><span><b>카드결제</b><small>현장 카드단말기가 없어, 카드번호와 유효기간을 알려주시면 결제를 진행해 드리겠습니다.</small></span></label>
+        <label class="pay-opt"><input type="radio" name="payMethod" value="만나서 현금결제"><span><b>만나서 현금결제</b></span></label>
+      </div>
+    </div>
+
     <div class="ci-calc" id="orderSum"></div>
 
     <div class="order-preview" id="orderPreviewText"></div>
 
-    <div class="acct" id="acctBox" style="display:none"></div>
-    <button class="btn-kakao" id="copyAndKakaoBtn">주문서 복사하고 카톡으로 이동<span id="kakaoIconSlot"></span></button>
-    <p class="guide-text sg-note">⚠️ 이 버튼은 <strong>주문서를 복사하는 1단계</strong>예요.<br>카톡에서 입력칸을 <strong>길게 눌러 [붙여넣기] → [전송]</strong>까지 해야 <strong>주문이 완료</strong>됩니다!</p>
+    <button class="btn-kakao btn-order-main" id="placeOrderBtn"><span class="oe">🛵</span>가게 배달 주문하기</button>
+    <p class="guide-text" id="orderHint" style="text-align:center;margin:10px 0 0">버튼을 누르면 바로 주문이 접수돼요.</p>
+  </div>
+</div>
+
+
+<!-- 주문 접수 완료 모달 -->
+<div class="modal-backdrop" id="doneModal">
+  <div class="modal" style="text-align:center">
+    <div style="font-size:52px;line-height:1.2">✅</div>
+    <h2 style="font-size:27px;margin:4px 0 6px;font-weight:900">주문이 완료됐습니다!</h2>
+    <p style="font-size:16px;font-weight:700;line-height:1.55;margin:0 0 12px">가게에서 주문 확인 후<br>고객님께 <b style="color:var(--primary)">문자</b>드리겠습니다.</p>
+    <div class="ci-calc" style="text-align:left;margin-bottom:10px"><div><span>주문번호</span><b id="doneNo"></b></div><div><span>결제수단</span><b id="donePay"></b></div></div>
+    <p class="guide-text" id="donePayNote" style="text-align:left;margin:0 0 8px"></p>
+    <div class="acct" id="acctBox2" style="display:none;text-align:left"></div>
+    <button class="btn-confirm" id="doneReceiptBtn" style="margin-top:12px">📄 주문 확인서 보기</button>
+    <button class="btn-kakao" id="doneCloseBtn" style="background:var(--primary);color:#fff;margin:10px 0 0">확인</button>
+  </div>
+</div>
+
+<!-- 주문 확인서 모달 -->
+<div class="modal-backdrop" id="receiptModal">
+  <div class="modal">
+    <div class="modal-header"><h2>🧾 주문 확인서</h2><button class="close-btn" id="closeReceiptBtn">×</button></div>
+    <div class="rc-doc" id="receiptDoc"></div>
+    <button class="btn-kakao" id="receiptOkBtn" style="background:var(--primary);color:#fff;margin:14px 0 0">닫기</button>
+  </div>
+</div>
+
+<!-- 중복 주문 안내 모달 (10분 이내 재주문 차단) -->
+<div class="modal-backdrop" id="dupModal">
+  <div class="modal" style="text-align:center">
+    <div style="font-size:52px;line-height:1.2">✅</div>
+    <h2 style="font-size:25px;margin:4px 0 8px;font-weight:900">주문이 완료되었습니다.</h2>
+    <p style="font-size:16px;font-weight:700;line-height:1.6;margin:0 0 6px">재주문을 원하시면<br><b style="color:var(--primary)">10분 뒤</b> 다시 이용해 주시기 바랍니다.</p>
+    <p class="guide-text" id="dupRemainNote" style="margin:0 0 4px"></p>
+    <button class="btn-kakao" id="dupCloseBtn" style="background:var(--primary);color:#fff;margin:12px 0 0">확인</button>
   </div>
 </div>
 
@@ -1339,7 +1402,9 @@
     $("cartHint").textContent = !cnt ? (S.minOrder ? `최소 주문금액 ${formatWon(minOrder)}` : "")
       : below ? `최소 주문금액까지 ${formatWon(minOrder - sum)} 남았어요${discNote}`
       : fee === null ? (pensionList().length && !pensionSel && !pensionOther ? `🛵 장바구니에서 펜션을 고르면 배달비가 계산돼요${discNote}` : (discount ? `🎉 교차할인 -${formatWon(discount)} 적용 중` : "")) : fee === 0 ? `🎉 배달비 무료${discNote} · 최종 ${formatWon(sum)}` : `배달비 ${formatWon(fee)}${discNote} · 최종 ${formatWon(sum + fee)}` + (S.freeOver ? ` · ${formatWon(S.freeOver - sum)} 더 담으면 무료!` : "");
-    $("openOrderBtn").disabled = cnt === 0 || !!below;
+    const _closed = isClosedNow();
+    $("openOrderBtn").disabled = _closed || cnt === 0 || !!below;
+    $("openOrderBtn").textContent = _closed ? "영업시간이 아닙니다" : "주문서 확인 및 주문하기";
   }
   function refresh() { renderTabs(); renderProducts(); updateBottomBar(); renderPensionUI(); if (cartReady) saveCart(); }
 
@@ -1460,6 +1525,7 @@
     if (API_URL) lines.push(`■ 주문번호: ${getOrderNo()}`);
     lines.push(`■ 배달장소: ${pension}`);
     if (memo) lines.push(`■ 연락처: ${memo}`);
+    { const payM = payVal(); if (payM) lines.push(`■ 결제수단: ${payM}`); }
     lines.push("------------------------");
     const bStates = getBundleStates();
     let total = 0, rawTotal = 0;
@@ -1497,17 +1563,22 @@
     return {
       id: "o" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), no: getOrderNo(),
       t: Date.now(), place, pension: pensionSel || "", ...(pensionSel ? zoneInfo(pensionSel) : { zone: "", dir: "" }), phone: $("memoInput").value.trim(),
-      items, tobacco, sum: total, disc: Math.max(0, rawTotal - total),
+      items, tobacco, pay: payVal(), sum: total, disc: Math.max(0, rawTotal - total),
       fee: fee === null ? null : fee, final: fee === null ? null : total + fee
     };
   }
-  async function sendOrderToServer(order) {
+  async function sendOrderToServer(order) {   // 접수 성공이 확인되면 true (같은 id로 다시 보내도 서버가 한 번만 접수)
     if (!API_URL) return false;
-    try {
-      const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 4000);   // 4초 넘으면 기다리지 않고 진행
-      await fetch(API_URL, { method: "POST", mode: "no-cors", keepalive: true, signal: ctrl.signal, headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "order", order }) });
-      clearTimeout(timer); return true;
-    } catch (e) { return false; }
+    for (let k = 0; k < 2; k++) {
+      try {
+        const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 12000);
+        const res = await fetch(API_URL, { method: "POST", signal: ctrl.signal, headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "order", order }) });
+        const d = await res.json(); clearTimeout(timer);
+        if (d && d.ok) return true;
+        if (d && (d.dup || d.closed)) { window.__srvBlock = d; return false; }
+      } catch (e) {}
+    }
+    return false;
   }
   const refreshPreview = () => { $("orderPreviewText").textContent = buildOrderText(); };
   async function copyOrderText() {
@@ -1525,23 +1596,24 @@
     try { await navigator.clipboard.writeText(t); }
     catch (e) { const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta); }
   }
-  function renderAcct() {
-    const S = SETTINGS, box = $("acctBox");
-    box.style.display = S.account ? "flex" : "none";
-    box.innerHTML = S.account ? `<div><small>최종 금액 안내를 받은 뒤 입금해 주세요</small><br><b>${esc(S.bank)} ${esc(S.account)}</b>${S.holder ? " (" + esc(S.holder) + ")" : ""}</div><button id="copyAcctBtn">계좌 복사</button>` : "";
+  function renderAcct() { ["acctBox", "acctBox2"].forEach(renderAcctBox); }
+  function renderAcctBox(id) {
+    const S = SETTINGS, box = $(id);
+    box.style.display = S.account && payVal() === "계좌이체" ? "flex" : "none";
+    box.innerHTML = S.account && payVal() === "계좌이체" ? `<div><small>최종 금액 안내를 받은 뒤 입금해 주세요</small><br><b>${esc(S.bank)} ${esc(S.account)}</b>${S.holder ? " (" + esc(S.holder) + ")" : ""}</div><button id="copyAcctBtn">계좌 복사</button>` : "";
   }
-  $("acctBox").addEventListener("click", async e => {
+  ["acctBox", "acctBox2"].forEach(id => $(id).addEventListener("click", async e => {
     if (!e.target.closest("#copyAcctBtn")) return;
     await copyText(SETTINGS.account.replace(/\D/g, ""));
     alert("계좌번호(숫자만)가 복사되었습니다.");
-  });
+  }));
   function meetsMinimumOrder() {
     const { sum } = getCartSummary();
     const minimum = Math.max(MIN_ORDER_AMOUNT, toNumber(SETTINGS.minOrder));
     if (sum < minimum) { alert(`최소 주문금액은 ${formatWon(minimum)}입니다. (담배 제외)\n현재 상품 금액은 ${formatWon(sum)}이며, ${formatWon(minimum - sum)}을(를) 더 담아 주세요.`); return false; }
     return true;
   }
-  $("openOrderBtn").addEventListener("click", () => { if (!meetsMinimumOrder()) return; refreshPreview(); renderAcct(); renderPensionUI(); $("orderModal").classList.add("open"); });
+  $("openOrderBtn").addEventListener("click", () => { if (isClosedNow()) return; if (!meetsMinimumOrder()) return; refreshPreview(); renderAcct(); renderPensionUI(); $("orderModal").classList.add("open"); });
   $("closeModalBtn").addEventListener("click", () => $("orderModal").classList.remove("open"));
   $("pensionInput").addEventListener("input", refreshPreview);
   $("memoInput").addEventListener("input", refreshPreview);
@@ -1554,19 +1626,65 @@
     if (digits.length < 9) { alert("연락 가능한 연락처를 입력해 주세요! (예: 010-1234-5678)"); $("memoInput").focus(); return false; }
     return true;
   }
-  const KAKAO_SEND_ICON = '<svg class="sg-ico" viewBox="0 0 40 40" width="30" height="30" aria-hidden="true"><circle cx="20" cy="20" r="18.5" fill="#fee500" stroke="#222" stroke-width="2"/><path d="M13.5 11.5 L29.5 20 L13.5 28.5 L16.5 20 Z" fill="#222" stroke="#222" stroke-width="3" stroke-linejoin="round"/></svg>';   // 카톡 전송 버튼 모양 아이콘
-  $("kakaoIconSlot").innerHTML = KAKAO_SEND_ICON;
-  $("copyAndKakaoBtn").addEventListener("click", async () => {
+  const payVal = () => ((document.querySelector("input[name=payMethod]:checked") || {}).value) || "";
+  const PAY_NOTE = { "계좌이체": "최종 금액을 문자로 안내해 드리면, 아래 계좌로 입금해 주세요.", "카드결제": "문자로 안내가 가면 카드번호와 유효기간을 알려 주세요. 확인 후 결제를 진행해 드려요.", "만나서 현금결제": "배달받으실 때 현금을 준비해 주세요. 최종 금액은 문자로 안내해 드려요." };
+  function receiptDocHtml(o) {
+    const d = new Date(o.t || Date.now()), when = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    const its = (o.items || []).map(i => `<div class="rc-it"><span>${esc(i.n)}${i.o ? " [" + esc(i.o) + "]" : ""} × ${esc(i.q)}</span><b>${formatWon(i.a)}</b></div>`).join("");
+    const row = (a, b) => `<div class="rc-row"><span>${a}</span><span>${b}</span></div>`;
+    return `<div class="rc-no">No. ${esc(o.no)}</div><div style="text-align:center;color:var(--subtext);font-size:12.5px">${when} 접수</div><hr>`
+      + row("배달장소", esc(o.place)) + row("연락처", esc(o.phone)) + row("결제수단", esc(o.pay || "-"))
+      + (o.tobacco ? row("담배 요청", esc(o.tobacco)) : "") + `<hr>` + its + `<hr>`
+      + row("상품 합계", formatWon(o.sum)) + (o.disc > 0 ? row("교차할인", "-" + formatWon(o.disc)) : "")
+      + (o.fee === null ? row("배달비", "확인 후 안내") : row("배달비" + (o.pension ? " · " + esc(o.pension) : ""), o.fee ? formatWon(o.fee) : "무료"))
+      + (o.final == null ? "" : `<div class="rc-row rc-tot"><span style="color:inherit">최종 금액</span><span>${formatWon(o.final)}</span></div>`)
+      + `<p class="guide-text" style="margin:10px 0 0">※ 물품 재고 확인 후 최종 금액을 문자로 안내해 드려요.</p>`;
+  }
+  const openReceipt = () => { if (!lastOrder) return; $("receiptDoc").innerHTML = receiptDocHtml(lastOrder); $("receiptModal").classList.add("open"); };
+  let ordering = false, lastOrder = null;
+  document.querySelectorAll("input[name=payMethod]").forEach(r => r.addEventListener("change", () => { refreshPreview(); renderAcct(); }));
+  $("placeOrderBtn").addEventListener("click", async () => {
+    if (ordering) return;
+    if (isClosedNow()) { alert("지금은 영업시간이 아니에요 (" + BIZ_OPEN_H + ":00~" + BIZ_CLOSE_H + ":00)"); updateBottomBar(); return; }
+    { const _r = dupRemainMs(); if (_r > 0) { showDup(_r); return; } }
     if (!orderFormOk()) return;
-    const copied = await copyOrderText();
-    if (!copied) {
-      alert("주문서 자동 복사에 실패했습니다. 주문서 텍스트만 복사 버튼을 이용해 주세요.");
-      return;
+    if (!payVal()) { alert("결제 수단을 선택해 주세요!"); $("payGroup").scrollIntoView({ block: "center" }); return; }
+    ordering = true; const btn = $("placeOrderBtn"), label = btn.innerHTML; btn.disabled = true; btn.textContent = "주문 접수 중…";
+    const order = buildOrderData();
+    const ok = await sendOrderToServer(order);
+    ordering = false; btn.disabled = false; btn.innerHTML = label;
+    if (!ok) {
+      const _sb = window.__srvBlock; window.__srvBlock = null;
+      if (_sb && _sb.dup) { markOrdered(_sb.at); showDup(_sb.remain || DUP_MS); return; }
+      if (_sb && _sb.closed) { alert("지금은 영업시간이 아니에요 (" + BIZ_OPEN_H + ":00~" + BIZ_CLOSE_H + ":00)"); updateBottomBar(); return; }
+      alert("주문 접수에 실패했어요.\n인터넷 연결을 확인하고 [가게 배달 주문하기]를 다시 눌러 주세요.\n(다시 눌러도 주문이 두 번 들어가지 않아요)"); return;
     }
-    await sendOrderToServer(buildOrderData());   // 가게 자동 출력용 (서버 주소가 있을 때만)
-    completeOrder();                             // 이동하기 전에 먼저 비우고 저장
-    window.location.href = KAKAO_CHAT_URL;       // 안내창 없이 바로 카톡 채팅창으로 이동
+    markOrdered(); lastOrder = order;
+    $("doneNo").textContent = order.no; $("donePay").textContent = order.pay; $("donePayNote").textContent = PAY_NOTE[order.pay] || "";
+    renderAcct();                                   // 완료창 계좌 안내 (결제수단이 선택돼 있을 때 그려 둠)
+    completeOrder();                                // 장바구니·입력칸 비우고 주문서 닫기
+    document.querySelectorAll("input[name=payMethod]").forEach(r => r.checked = false);
+    $("doneModal").classList.add("open");
   });
+  $("doneReceiptBtn").addEventListener("click", () => { $("doneModal").classList.remove("open"); openReceipt(); });
+  $("doneCloseBtn").addEventListener("click", () => $("doneModal").classList.remove("open"));
+  const closeReceipt = () => $("receiptModal").classList.remove("open");
+  $("closeReceiptBtn").addEventListener("click", closeReceipt); $("receiptOkBtn").addEventListener("click", closeReceipt);
+
+
+  // ===== 영업시간 / 10분 중복 주문 차단 (추가) =====
+  var BIZ_OPEN_H = 10, BIZ_CLOSE_H = 23, DUP_MS = 10 * 60 * 1000, DUP_KEY = "sev_lastOrderAt";
+  function kstHour() { return Math.floor((Date.now() / 3600000 + 9) % 24); }
+  function isClosedNow() { var h = kstHour(); return h < BIZ_OPEN_H || h >= BIZ_CLOSE_H; }
+  function dupRemainMs() { try { var t = +localStorage.getItem(DUP_KEY) || 0; return Math.max(0, t + DUP_MS - Date.now()); } catch (e) { return 0; } }
+  function markOrdered(t) { try { localStorage.setItem(DUP_KEY, String(t || Date.now())); } catch (e) {} }
+  function showDup(ms) {
+    var m = Math.max(1, Math.ceil(ms / 60000));
+    $("dupRemainNote").textContent = "(약 " + m + "분 후부터 다시 주문할 수 있어요)";
+    $("dupModal").classList.add("open");
+  }
+  $("dupCloseBtn").addEventListener("click", () => $("dupModal").classList.remove("open"));
+  setInterval(() => { try { updateBottomBar(); } catch (e) {} }, 30000);
 
   // ===== 숨겨진 관리자 모드 =====
   // 진입: 상단 [7-ELEVEN] 로고/제목을 3초 안에 5번 연속 터치 → PIN 입력
@@ -1932,7 +2050,7 @@
     const t = new Date(lo.t), hm = t.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" });
     return `<div class="lo-card"><div class="lo-title">🧾 방금 보낸 주문<small>${hm} · ${lo.cnt}개 · ${formatWon(lo.sum)}</small></div>
       <div class="lo-items">${names.slice(0, 3).join("<br>")}${names.length > 3 ? `<br>외 ${names.length - 3}종` : ""}</div>
-      <div class="lo-actions"><button type="button" class="main" data-ca="reorder">같은 상품 다시 담기</button><button type="button" data-ca="recopy">주문서 다시 복사</button></div></div>`;
+      <div class="lo-actions"><button type="button" class="main" data-ca="reorder">같은 상품 다시 담기</button></div></div>`;
   }
   // 밤 12시(한국시간)가 지나면 장바구니·펜션·입력칸을 전부 초기화 (앱을 켜 둔 채 넘어가도 적용)
   function checkNewDay() {
@@ -1941,6 +2059,7 @@
     Object.keys(cart).forEach(k => delete cart[k]);
     pensionSel = ""; pensionOther = false;
     ["pensionInput", "memoInput", "tobaccoInput"].forEach(id => { $(id).value = ""; });
+    document.querySelectorAll("input[name=payMethod]").forEach(r => r.checked = false);
     try { localStorage.removeItem(LAST_KEY); } catch (e) {}
     cartSig = "";
     $("cartModal").classList.remove("open"); $("orderModal").classList.remove("open");
