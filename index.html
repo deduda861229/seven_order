@@ -652,7 +652,139 @@
     .rc-doc hr { border: 0; border-top: 1px dashed #c8ccd2; margin: 10px 0; }
     .rc-doc .rc-it { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; }
     .rc-doc .rc-tot { font-size: 18px; font-weight: 900; color: var(--primary-dark); }
+  /* ===== v1: 상황 바로가기 ===== */
+  .sit{padding:14px 2px 4px}
+  .sit-title{font-size:13px;color:#868e96;margin:0 4px 8px}
+  .sit-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .sit-btn{border:1px solid #e5e8eb;background:#fff;border-radius:14px;padding:12px 6px;font:inherit;font-size:14px;font-weight:700;color:#1a1d20;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
+  .sit-btn small{font-size:10.5px;text-align:center;line-height:1.3;font-weight:500;color:#868e96}
+  .sit-btn.on{border-color:#0b7a4b;background:#e8f5f1;color:#0b7a4b}
+  .sit-btn.on small{color:#0b7a4b}
+  .sit-now{font-size:10px;background:#0b7a4b;color:#fff;border-radius:999px;padding:1px 6px}
+  .sit-list{margin-top:12px;background:#fff;border:1px solid #eef1f4;border-radius:14px;padding:4px 12px}
+  .sit-list h3{font-size:14px;margin:10px 0 2px}
+  .sit-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #f1f3f5}
+  .sit-row:last-child{border-bottom:0}
+  .sit-rank{width:20px;font-weight:800;color:#0b7a4b;text-align:center}
+  .sit-info{flex:1;min-width:0}
+  .sit-name{font-size:14px;font-weight:600;color:#1a1d20}
+  .sit-price{font-size:13px;color:#495057}
+  .sit-hint{font-size:12px;color:#868e96;text-align:center;margin:12px 0 4px}
+  /* ===== v6: 숲속 아침 ===== */
+  :root{--primary:#008061;--primary-dark:#00664d;--accent:#b8642a;--bg:#f7f5f0;--card:#fffdf9;--text:#1f2a24;--subtext:#6b665c;--border:#e6e1d6;--gold:#6f4f12;--tint:#e8f5f1}
+  body{font-family:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:var(--bg);color:var(--text);letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
+  ::selection{background:#d9e4da;color:var(--primary-dark)}
+  input,textarea{caret-color:var(--primary)}
+  :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  header{background:var(--card);border-bottom:1px solid var(--border);box-shadow:none}
+  .brand-badge{background:var(--primary);border-radius:5px;letter-spacing:.04em}
+  .brand h1{font-weight:800;letter-spacing:-.02em;word-spacing:0;color:var(--text)}
+  .notice-bar{background:var(--tint);color:#2f4a3c;border-top:1px solid #dfe6dc}
+  .sticky-nav{background:var(--card);border-bottom:1px solid var(--border);box-shadow:0 6px 16px -12px rgba(0,128,97,.35)}
+  .search-wrap,.tabs{background:var(--card)}
+  .search-input{background:#fff;border:1px solid var(--border);border-radius:12px;color:var(--text)}
+  .search-input::placeholder{color:#8f897d}
+  .search-input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(0,128,97,.08)}
+  .cat-chip{background:#fff;border-color:var(--border);color:var(--text);font-weight:700}
+  .cat-chip.active{background:var(--primary);border-color:var(--primary);color:#f7f5f0}
+  .qty-btn{border-color:var(--border);background:#fff;color:var(--text);border-radius:9px}
+  .qty-btn.plus{background:var(--primary);border-color:var(--primary);color:#fff}
+  .qty-num{font-variant-numeric:tabular-nums}
+  .opt-btn{border-color:var(--primary)!important;color:var(--primary)!important;background:#fff!important}
+  .bottom-bar{background:var(--card);border-top:1px solid var(--border);box-shadow:0 -8px 20px -14px rgba(0,128,97,.4)}
+  .total-info .sum{font-variant-numeric:tabular-nums;color:var(--text)}
+  .sit{padding:18px 2px 4px}
+  .sit-title{font-size:12px;font-weight:600;color:var(--subtext);margin:0 4px 10px}
+  .sit-btn{background:#fff;border:1px solid var(--border);border-radius:14px;color:var(--text);padding:13px 6px;transition:background .2s cubic-bezier(.16,1,.3,1),border-color .2s}
+  .sit-btn small{color:var(--subtext)}
+  .sit-btn.on{background:var(--tint);border:1.5px solid var(--primary);color:var(--primary)}
+  .sit-btn.on small{color:#2d6b57}
+  .sit-list{background:#fff;border:1px solid var(--border);border-radius:16px;padding:6px 14px;margin-top:14px}
+  .sit-list h3{font-size:17px;font-weight:800;letter-spacing:-.02em;color:var(--text);padding:10px 0 6px}
+  .sit-row{border-bottom:1px solid #efeae0;padding:11px 0}
+  .sit-rank{width:24px;color:var(--gold);font-weight:800;font-variant-numeric:tabular-nums;font-size:14px}
+  .sit-name{color:var(--text);font-weight:600}
+  .sit-price{color:var(--subtext);font-variant-numeric:tabular-nums}
+  .sit-hint{color:var(--subtext)}
+  /* ===== v8: 주문서 창 (숲속 아침) ===== */
+  .modal-backdrop{background:rgba(18,28,22,.52)}
+  .modal{background:var(--card);border-radius:22px 22px 0 0;padding:10px 18px 26px;box-shadow:0 -12px 40px -16px rgba(18,28,22,.45)}
+  .modal-backdrop.open .modal{animation:sheetUp .38s cubic-bezier(.16,1,.3,1)}
+  @keyframes sheetUp{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}
+  @media (prefers-reduced-motion:reduce){.modal-backdrop.open .modal{animation:none}}
+  .modal::before{content:"";display:block;width:38px;height:4px;border-radius:4px;background:#ddd6c8;margin:0 auto 12px}
+  .modal-header{padding-bottom:12px;margin-bottom:16px;border-bottom:1px solid var(--border)}
+  .modal-header h2{font-size:19px;letter-spacing:-.02em;color:var(--text)}
+  .close-btn{background:#f1ede4;color:var(--text);width:34px;height:34px}
+  .field-group{margin-bottom:16px}
+  .field-group label{font-size:12.5px;color:#4a463e;margin-bottom:6px}
+  .field-group input,.field-group textarea,.field-group select,.pick-btn{background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px 13px;color:var(--text)}
+  .field-group input::placeholder,.field-group textarea::placeholder{color:#9a9488}
+  .field-group input:focus,.field-group textarea:focus,.field-group select:focus,.pick-btn:focus-visible{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(0,128,97,.12)}
+  .pk-fee{color:var(--primary)}
+  .field-help{background:#f6efe2;color:#5e4413;border-radius:10px;padding:8px 10px}
+  .pay-opts{gap:8px}
+  .pay-opt{background:#fff;border:1px solid var(--border);border-radius:14px;padding:13px 14px;transition:border-color .2s,background .2s}
+  .pay-opt:has(input:checked){border:1.5px solid var(--primary);background:var(--tint)}
+  .acct{background:#f3efe6;border-color:var(--border);border-radius:12px}
+  .ci-calc{background:#f3efe6;border:1px solid var(--border);border-radius:14px;padding:12px 14px;font-variant-numeric:tabular-nums;color:#4a463e}
+  .ci-calc .big{color:var(--text);border-top:1px dashed #d6cdbb;font-size:17px}
+  .order-preview{background:#fff;border:1px dashed #d6cdbb;border-radius:12px;color:#4a463e;font-size:12.5px;font-variant-numeric:tabular-nums;margin:14px 0 16px}
+  .btn-order-main{border-radius:16px;box-shadow:0 10px 24px -10px rgba(120,95,0,.55);letter-spacing:-.02em}
+  .btn-order-main:active{transform:translateY(1px);box-shadow:0 6px 16px -10px rgba(120,95,0,.55)}
+  .btn-confirm{border-radius:16px}
+  .guide-text{color:var(--subtext)}
+  /* ===== v9: 장바구니 창 (숲속 아침) ===== */
+  .ci-sum-top{font-size:13px;color:var(--subtext);margin:0 2px 4px}
+  .ci-sum-top b{color:var(--text)}
+  .ci-row{border-bottom:1px solid #efeae0;padding:14px 2px}
+  .ci-name{font-weight:700;color:var(--text);letter-spacing:-.01em}
+  .ci-unit{color:var(--subtext);font-variant-numeric:tabular-nums}
+  .ci-opt{background:var(--tint);color:var(--primary-dark);border-radius:999px;padding:2px 9px}
+  .ci-del{color:#8f897d;font-weight:600;border:1px solid var(--border);border-radius:999px;padding:4px 10px;background:#fff;font-size:12px}
+  .ci-del:active{background:#f6efe2}
+  .ci-line2{margin-top:4px}
+  .ci-total{font-variant-numeric:tabular-nums;color:var(--text);font-size:16px}
+  .ci-empty{color:var(--subtext)}
+  .ci-foot{margin-top:14px}
+  .ci-min{font-size:12.5px;margin-bottom:6px}
+  .ci-bar{height:6px;background:#ebe5d9;border-radius:999px;margin-bottom:12px}
+  .ci-bar i{background:var(--gold);border-radius:999px;transition:width .35s cubic-bezier(.16,1,.3,1)}
+  .ci-bar.ok i{background:var(--primary)}
+  .pk-mini{border-radius:999px;padding:6px 12px;color:var(--primary);background:#fff}
+  .ci-actions{gap:8px;margin-top:14px}
+  .ci-actions .btn-copy-only{background:#fff;border:1px solid var(--border);color:#4a463e;border-radius:14px}
+  .ci-go{border-radius:14px;padding:14px;letter-spacing:-.01em;box-shadow:0 10px 22px -12px rgba(0,128,97,.7)}
+  .ci-go:disabled{background:#ebe5d9;color:#6b665c;box-shadow:none}
+  .ci-note{color:var(--subtext);text-align:center}
+  /* ===== v10: 카테고리 목록 (숲속 아침) ===== */
+  .category-content{border:1px solid var(--border);border-top:0;background:var(--bg);padding:6px 8px 10px;border-radius:0 0 14px 14px;animation:categoryOpen .3s cubic-bezier(.16,1,.3,1)}
+  .subcategory-list{gap:8px}
+  .subcategory-block{border:1px solid var(--border);border-radius:14px;background:#fff}
+  .subcategory-head{background:#fff;color:var(--text);font-weight:700;min-height:48px;padding:10px 14px;transition:background .2s}
+  .subcategory-head.active{background:var(--tint);color:var(--primary-dark)}
+  .subcategory-count{background:#f3efe6;color:#5e594f;font-weight:700}
+  .subcategory-head.active .subcategory-count{background:#fff;color:var(--primary-dark)}
+  .subcategory-arrow{color:var(--subtext);font-weight:600}
+  .subcategory-head.active .subcategory-arrow{color:var(--primary)}
+  .subcategory-content{background:#fff;border-top:1px solid var(--border);padding:0 14px}
+  .subcategory-content .item-card{background:transparent;border:0;border-bottom:1px solid #efeae0;border-radius:0;margin:0;padding:13px 0}
+  .subcategory-content .item-card:last-child{border-bottom:0}
+  .subcategory-content .item-card.selected{background:linear-gradient(90deg,var(--tint),var(--tint)) no-repeat;background-size:calc(100% + 28px) 100%;background-position:-14px 0;box-shadow:none;border-bottom-color:#efeae0}
+  .item-card{border-color:var(--border);border-radius:14px}
+  .item-card.selected{border-color:var(--primary);background:var(--tint)}
+  .item-name{color:var(--text);letter-spacing:-.01em}
+  .item-note{color:var(--subtext)}
+  .item-price{font-variant-numeric:tabular-nums;color:var(--text)}
+  .item-picked{color:var(--primary-dark)}
+  .hit-tag{background:#f6efe2;color:var(--gold);border-radius:999px;padding:1px 7px;font-weight:800;letter-spacing:.02em}
+  .price-strike{color:#a39d90}
+  .bundle-banner{background:#f6efe2;border-color:#e6d7b8;color:#5e4413;border-radius:12px}
+  .bundle-banner.ok{background:var(--tint);border-color:#bfe0d4;color:var(--primary-dark)}
+  .bundle-tag{border-radius:999px;padding:2px 8px}
+  .item-thumb{border-color:var(--border);background:#f3efe6}
   </style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 </head>
 <body>
 
@@ -869,6 +1001,7 @@
     {"id":"p056","cat":"음료","sub":"물 / 티","name":"아이스티 500ml[페트]","price":2500,"note":"","options":["복숭아","사과","샤인머스켓","레몬"]},
     {"id":"p057","cat":"음료","sub":"물 / 티","name":"비락식혜 500ml[페트]","price":2200,"note":""},
     {"id":"p064","cat":"안주 / 식사 / 라면 / 소스","sub":"안주","name":"옥수수콘치즈 255g","price":5300,"note":"","hit":true},
+    {"id":"p296","cat":"안주 / 식사 / 라면 / 소스","sub":"안주","name":"호일 싼 생고구마","price":2500,"note":"호일째 숯불에 바로","hit":false},
     {"id":"p065","cat":"안주 / 식사 / 라면 / 소스","sub":"안주","name":"고래사어묵탕","price":4200,"note":"","options":["얼큰한맛","시원한맛"],"hit":true},
     {"id":"p068","cat":"안주 / 식사 / 라면 / 소스","sub":"안주","name":"더커진 국물떡볶이 300g","price":2900,"note":"","hit":true},
     {"id":"p061","cat":"안주 / 식사 / 라면 / 소스","sub":"안주","name":"스모크치킨 180g","price":7000,"note":""},
@@ -940,7 +1073,7 @@
     {"id":"p126","cat":"스낵 / 과자 / 젤리","sub":"BEST 5","name":"추억의 쫀디기","price":2000,"note":""},
     {"id":"p133","cat":"스낵 / 과자 / 젤리","sub":"BEST 5","name":"초코홈런볼 128g","price":5000,"note":"","hit":true},
     {"id":"p152","cat":"스낵 / 과자 / 젤리","sub":"BEST 5","name":"허니버터칩 120g","price":3600,"note":"","hit":true},
-    {"id":"p146","cat":"스낵 / 과자 / 젤리","sub":"봉지과자","name":"새우깡, 매운새우깡 90g","price":1500,"note":"","hit":true},
+    {"id":"p146","cat":"스낵 / 과자 / 젤리","sub":"봉지과자","name":"새우깡, 매운새우깡 90g","price":1600,"note":"","options":["새우깡","매운새우깡"],"hit":true},
     {"id":"p149","cat":"스낵 / 과자 / 젤리","sub":"봉지과자","name":"포카칩","price":1700,"note":"","options":["오리지날","양파"]},
     {"id":"p134","cat":"스낵 / 과자 / 젤리","sub":"봉지과자","name":"포테토칩","price":1700,"note":""},
     {"id":"p153","cat":"스낵 / 과자 / 젤리","sub":"봉지과자","name":"꼬깔콘","price":1700,"note":"","options":["고소한맛","군옥수수","매콤달콤"]},
@@ -1003,7 +1136,7 @@
     {"id":"p189","cat":"잡화","sub":"미용 용품","name":"손톱깎이","price":3900,"note":""},
     {"id":"p190","cat":"잡화","sub":"미용 용품","name":"기본머리끈 (검정 5입)","price":2100,"note":""},
     {"id":"p191","cat":"잡화","sub":"미용 용품","name":"샤워타올","price":2400,"note":""},
-    {"id":"p192","cat":"잡화","sub":"미용 용품","name":"세면타올","price":4900,"note":"","options":["블루","화이트"]},
+    {"id":"p192","cat":"잡화","sub":"미용 용품","name":"세면타올","price":4900,"note":""},
     {"id":"p193","cat":"잡화","sub":"미용 용품","name":"순면 멸균면봉 (개별포장 50입)","price":2000,"note":""},
     {"id":"p194","cat":"잡화","sub":"미용 용품","name":"리뉴 렌즈세척액 60ml 세트","price":4000,"note":""},
     {"id":"p195","cat":"잡화","sub":"미용 용품","name":"센카 퍼펙트휩 클렌징폼","price":9800,"note":""},
@@ -1033,15 +1166,15 @@
     {"id":"p219","cat":"잡화","sub":"위생용품 / 의약외품","name":"과산화수소 150ml","price":3000,"note":""},
     {"id":"p220","cat":"잡화","sub":"위생용품 / 의약외품","name":"마데카솔 연고","price":7800,"note":""},
     {"id":"p221","cat":"잡화","sub":"위생용품 / 의약외품","name":"에이스밴드S (일반형)","price":1500,"note":""},
-    {"id":"p222","cat":"잡화","sub":"위생용품 / 의약외품","name":"아주 아팡 스밴드","price":1700,"note":""},
+    {"id":"p222","cat":"잡화","sub":"위생용품 / 의약외품","name":"아쿠아 방수 밴드","price":1700,"note":""},
     {"id":"p223","cat":"잡화","sub":"위생용품 / 의약외품","name":"해피 모기향 10p","price":2900,"note":""},
     {"id":"p224","cat":"잡화","sub":"위생용품 / 의약외품","name":"모기기피제 (분사형)","price":11900,"note":""},
     {"id":"p225","cat":"잡화","sub":"위생용품 / 의약외품","name":"콘돔 001","price":14900,"note":""},
     {"id":"p226","cat":"잡화","sub":"위생용품 / 의약외품","name":"콘돔 003","price":6500,"note":""},
-    {"id":"p227","cat":"잡화","sub":"물놀이 용품","name":"삼선 슬리퍼 (230~280)","price":6500,"note":""},
-    {"id":"p228","cat":"잡화","sub":"물놀이 용품","name":"아쿠아 슈즈 (230~280)","price":16000,"note":""},
+    {"id":"p227","cat":"잡화","sub":"물놀이 용품","name":"삼선 슬리퍼 (230~280)","price":6500,"note":"","options":["230","240","250","260","270","280"]},
+    {"id":"p228","cat":"잡화","sub":"물놀이 용품","name":"아쿠아 슈즈 (230~280)","price":16000,"note":"","options":["230","240","250","260","270","280"]},
     {"id":"p229","cat":"잡화","sub":"물놀이 용품","name":"비치볼","price":6000,"note":""},
-    {"id":"p230","cat":"잡화","sub":"물놀이 용품","name":"반팔 티셔츠, 반바지 (색상랜덤)","price":12000,"note":""},
+    {"id":"p230","cat":"잡화","sub":"물놀이 용품","name":"반팔 티셔츠, 반바지 (size free)","price":12000,"note":"","options":["티셔츠","반바지"]},
     {"id":"p231","cat":"잡화","sub":"물놀이 용품","name":"스노클 세트","price":27000,"note":""},
     {"id":"p232","cat":"잡화","sub":"물놀이 용품","name":"튜브 (100cm) - 성인용","price":23500,"note":""},
     {"id":"p233","cat":"잡화","sub":"물놀이 용품","name":"손잡이 튜브 (75cm) - 아동용","price":19000,"note":""},
@@ -1116,7 +1249,7 @@
     {"id":"p295","cat":"아이스크림","sub":"아이스크림","name":"요구르트 샤베트","price":9000,"note":""},
     {"id":"n1795593633860","cat":"스낵 / 과자 / 젤리","sub":"박스과자","name":"참크래커 56g","price":1200,"note":""}
   ];
-  const DEFAULT_SETTINGS = {"minOrder":20000,"deliveryFee":0,"freeOver":0,"bank":"","account":"","holder":"","order":[{"cat":"아이스크림 케이크","subs":["아이스크림 케이크"]},{"cat":"음료","subs":["커피","쥬스","탄산","이온 / 에너지","유음료","물 / 티"]},{"cat":"스낵 / 과자 / 젤리","subs":["BEST 5","봉지과자","박스과자","젤리/캔디/껌"]},{"cat":"안주 / 식사 / 라면 / 소스","subs":["안주","냉동","식사","라면 & 소스"]},{"cat":"잡화","subs":["여행 용품","미용 용품","위생용품 / 의약외품","물놀이 용품"]},{"cat":"주류","subs":["소주 / 숙취해소","맥주 / 막걸리","양주","와인"]},{"cat":"아이스크림","subs":["아이스크림"]}],"flatCats":["아이스크림 케이크","아이스크림"],"pensions":[{"n":"204 키즈 펜션","f":4000},{"n":"가인 키즈 펜션","f":4000},{"n":"가평여행 펜션","f":8000},{"n":"가평글램하바나풀빌라펜션","f":10000},{"n":"강변마루 펜션","f":5000},{"n":"계곡휴 펜션","f":8000},{"n":"곰사냥을 떠나자 펜션","f":8000},{"n":"구름계곡 캠핑장&펜션","f":4000},{"n":"그하루 애견 펜션","f":11000},{"n":"까르르 키즈 펜션","f":5000},{"n":"꼬망 키즈 풀빌라","f":4000},{"n":"꽃가람 펜션","f":5000},{"n":"끌레르 펜션","f":10000},{"n":"나비잠 펜션","f":4000},{"n":"너를그리다 펜션","f":10000},{"n":"넘버나인 펜션","f":10000},{"n":"노스토스 펜션","f":12000},{"n":"눈깔사탕 펜션","f":4000},{"n":"니노 키즈 펜션","f":5000},{"n":"더힐 펜션","f":7000},{"n":"도그더버디 애견 펜션","f":7000},{"n":"도토리 펜션","f":8000},{"n":"듀얼스테이포레 펜션","f":4000},{"n":"또바기 스파 글램핑","f":4000},{"n":"뚜르 키즈 풀빌라 펜션","f":10000},{"n":"로렌시아 키즈 펜션","f":10000},{"n":"로로포레 펜션","f":9000},{"n":"루아 풀빌라 펜션","f":4000},{"n":"루안 펜션","f":8000},{"n":"루체른 펜션","f":4000},{"n":"루키엘 키즈 펜션","f":9000},{"n":"르벨라 커플 펜션","f":4000},{"n":"마레 펜션","f":4000},{"n":"멍스테이 애견 펜션","f":5000},{"n":"메이드 펜션","f":4000},{"n":"모모 글램핑","f":5000},{"n":"무지개 글램핑&펜션","f":5000},{"n":"뮤위즈 풀빌라 펜션","f":4000},{"n":"미라몬티 풀빌라 펜션","f":4000},{"n":"민트322 펜션","f":6000},{"n":"반딧불 펜션","f":10000},{"n":"밤골계곡 펜션","f":4000},{"n":"백허그 캠핑장","f":7000},{"n":"밸리러브 펜션","f":4000},{"n":"별다리 글램핑","f":4000},{"n":"별비치 워터파크","f":6000},{"n":"별을 품다 펜션","f":5000},{"n":"별헤는밤 펜션","f":4000},{"n":"보니애 키즈 풀빌라 펜션","f":4000},{"n":"빌라지아 펜션","f":4000},{"n":"사랑그리기 펜션","f":4000},{"n":"셀린 펜션","f":10000},{"n":"소베라노 펜션","f":7000},{"n":"소법리푸른밤 펜션","f":5000},{"n":"솔하성월 풀빌라 펜션","f":7000},{"n":"숲속의정원 글램핑&펜션","f":4000},{"n":"슈가 글램핑&펜션","f":4000},{"n":"스카이캐슬 펜션","f":4000},{"n":"스테이 와와 펜션","f":5000},{"n":"스테이 키즈 풀빌라 펜션","f":4000},{"n":"아나힐즈 펜션","f":4000},{"n":"아띠랑스 펜션","f":6000},{"n":"아이섬 글램핑","f":5000},{"n":"아이엠101 펜션","f":8000},{"n":"아이캐슬 풀빌라 키즈 펜션","f":10000},{"n":"아인 글램핑","f":4000},{"n":"코쿤 아일랜드 펜션","f":6000},{"n":"어린왕자의나무별 펜션","f":6000},{"n":"에이스 펜션","f":5000},{"n":"에코힐링 키즈 풀빌라 펜션","f":4000},{"n":"연인산 온천 리조트","f":6000},{"n":"열두달 펜션","f":4000},{"n":"열호당 펜션","f":5000},{"n":"오드아이 키즈 풀빌라 펜션","f":4000},{"n":"오롯하다 글램핑","f":4000},{"n":"오샤 캠핑장","f":4000},{"n":"오쿨리 펜션","f":5000},{"n":"오하 펜션","f":7000},{"n":"옥 펜션","f":5000},{"n":"온더힐 펜션","f":7000},{"n":"옹기종기 펜션","f":4000},{"n":"용당스테이 펜션","f":6000},{"n":"일루 글램핑 스파","f":4000},{"n":"일마레 펜션","f":4000},{"n":"일상탈출 펜션","f":4000},{"n":"자니 애견 펜션","f":8000},{"n":"자연속공간 펜션","f":4000},{"n":"자연속에둥지 펜션","f":7000},{"n":"장사바위 계곡","f":6000},{"n":"중바위 캠핑장","f":4000},{"n":"지아 펜션","f":4000},{"n":"지희네 펜션","f":5000},{"n":"지금여기 펜션","f":5000},{"n":"채송화 하우스","f":5000},{"n":"춘향이와 방자 펜션","f":6000},{"n":"캐스트라 글램핑","f":7000},{"n":"캠핑포유 캠핑장&펜션","f":5000},{"n":"코나 펜션","f":7000},{"n":"쿨 펜션","f":4000},{"n":"코지 키즈 펜션","f":12000},{"n":"통통 키즈 풀빌라 펜션","f":7000},{"n":"파인넛 펜션","f":7000},{"n":"팡팡 독채 펜션","f":7000},{"n":"퍼니멍멍갤러시하우스 펜션","f":10000},{"n":"포시즌밸리 애견 펜션","f":9000},{"n":"포인 풀빌라 펜션","f":10000},{"n":"푸른계곡 펜션","f":9000},{"n":"풀방 펜션","f":4000},{"n":"프라도 캠핑장&펜션","f":4000},{"n":"프랜치캣 풀빌라 펜션","f":4000},{"n":"플레이38 펜션","f":4000},{"n":"하늘다리 애견 동반 펜션","f":10000},{"n":"하늘숲 스파 펜션","f":4000},{"n":"하름 펜션","f":7000},{"n":"항아리바위 계곡","f":6000},{"n":"헤테로토피아 펜션","f":5000},{"n":"화랑 캠핑장","f":4000}],"catIcons":{"아이스크림 케이크":"🎂","음료":"🥤","스낵 / 과자 / 젤리":"🍿","안주 / 식사 / 라면 / 소스":"🍢","잡화":"🧴","주류":"🔞","아이스크림":"🍦"}};
+  const DEFAULT_SETTINGS = {"minOrder":20000,"deliveryFee":0,"freeOver":0,"bank":"카카오뱅크","account":"3333223499795","holder":"김진경","order":[{"cat":"아이스크림 케이크","subs":["아이스크림 케이크"]},{"cat":"음료","subs":["커피","쥬스","탄산","이온 / 에너지","유음료","물 / 티"]},{"cat":"스낵 / 과자 / 젤리","subs":["BEST 5","봉지과자","박스과자","젤리/캔디/껌"]},{"cat":"안주 / 식사 / 라면 / 소스","subs":["안주","냉동","식사","라면 & 소스"]},{"cat":"잡화","subs":["여행 용품","미용 용품","위생용품 / 의약외품","물놀이 용품"]},{"cat":"주류","subs":["소주 / 숙취해소","맥주 / 막걸리","양주","와인"]},{"cat":"아이스크림","subs":["아이스크림"]}],"flatCats":["아이스크림 케이크","아이스크림"],"pensions":[{"n":"204 키즈 펜션","f":4000,"z":"멱골"},{"n":"가인 키즈 펜션","f":4000,"z":"제령리"},{"n":"가평여행 펜션","f":8000,"z":"화악리"},{"n":"가평글램하바나풀빌라펜션","f":10000,"z":"백둔리"},{"n":"강변마루 펜션","f":5000,"z":"이곡리"},{"n":"계곡휴 펜션","f":8000,"z":"백둔리"},{"n":"곰사냥을 떠나자 펜션","f":8000,"z":"백둔리"},{"n":"구름계곡 캠핑장&펜션","f":4000,"z":"근거리"},{"n":"그하루 애견 펜션","f":11000,"z":"화악리"},{"n":"까르르 키즈 펜션","f":5000,"z":"이곡리"},{"n":"꼬망 키즈 풀빌라","f":4000,"z":"근거리"},{"n":"꽃가람 펜션","f":5000,"z":"근거리"},{"n":"끌레르 펜션","f":10000,"z":"백둔리"},{"n":"나비잠 펜션","f":4000,"z":"멱골"},{"n":"너를그리다 펜션","f":10000,"z":"백둔리"},{"n":"넘버나인 펜션","f":10000,"z":"백둔리"},{"n":"노스토스 펜션","f":12000,"z":"도대리"},{"n":"눈깔사탕 펜션","f":4000,"z":"근거리"},{"n":"니노 키즈 펜션","f":5000,"z":"제령리"},{"n":"더힐 펜션","f":7000,"z":"멱골"},{"n":"도그더버디 애견 펜션","f":7000,"z":"화악리"},{"n":"도토리 펜션","f":8000,"z":"백둔리"},{"n":"듀얼스테이포레 펜션","f":4000,"z":"제령리"},{"n":"또바기 스파 글램핑","f":4000,"z":"멱골"},{"n":"뚜르 키즈 풀빌라 펜션","f":10000,"z":"백둔리"},{"n":"로렌시아 키즈 펜션","f":10000,"z":"백둔리"},{"n":"로로포레 펜션","f":9000,"z":"화악리"},{"n":"루아 풀빌라 펜션","f":4000,"z":"근거리"},{"n":"루안 펜션","f":8000,"z":"백둔리"},{"n":"루체른 펜션","f":4000,"z":"꽃넘이"},{"n":"루키엘 키즈 펜션","f":9000,"z":"화악리"},{"n":"르벨라 커플 펜션","f":4000,"z":"제령리"},{"n":"마레 펜션","f":4000,"z":"이곡리"},{"n":"멍스테이 애견 펜션","f":5000,"z":"제령리"},{"n":"메이드 펜션","f":4000,"z":"멱골"},{"n":"모모 글램핑","f":5000,"z":"제령리"},{"n":"무지개 글램핑&펜션","f":5000,"z":"꽃넘이"},{"n":"뮤위즈 풀빌라 펜션","f":4000,"z":"멱골"},{"n":"미라몬티 풀빌라 펜션","f":4000,"z":"제령리"},{"n":"민트322 펜션","f":6000,"z":"멱골"},{"n":"반딧불 펜션","f":10000,"z":"화악리"},{"n":"밤골계곡 펜션","f":4000,"z":"멱골"},{"n":"백허그 캠핑장","f":7000,"z":"백둔리"},{"n":"밸리러브 펜션","f":4000,"z":"근거리"},{"n":"별다리 글램핑","f":4000,"z":"꽃넘이"},{"n":"별비치 워터파크","f":6000,"z":"멱골"},{"n":"별을 품다 펜션","f":5000,"z":"제령리"},{"n":"별헤는밤 펜션","f":4000,"z":"멱골"},{"n":"보니애 키즈 풀빌라 펜션","f":4000,"z":"멱골"},{"n":"빌라지아 펜션","f":4000,"z":"멱골"},{"n":"사랑그리기 펜션","f":4000,"z":"제령리"},{"n":"셀린 펜션","f":10000,"z":"백둔리"},{"n":"소베라노 펜션","f":7000,"z":"백둔리"},{"n":"소법리푸른밤 펜션","f":5000,"z":"화악리"},{"n":"솔하성월 풀빌라 펜션","f":7000,"z":"백둔리"},{"n":"숲속의정원 글램핑&펜션","f":4000,"z":"근거리"},{"n":"슈가 글램핑&펜션","f":4000,"z":"제령리"},{"n":"스카이캐슬 펜션","f":4000,"z":"근거리"},{"n":"스테이 와와 펜션","f":5000,"z":"제령리"},{"n":"스테이 키즈 풀빌라 펜션","f":4000,"z":"멱골"},{"n":"아나힐즈 펜션","f":4000,"z":"제령리"},{"n":"아띠랑스 펜션","f":6000,"z":"멱골"},{"n":"아이섬 글램핑","f":5000,"z":"꽃넘이"},{"n":"아이엠101 펜션","f":8000,"z":"백둔리"},{"n":"아이캐슬 풀빌라 키즈 펜션","f":10000,"z":"백둔리"},{"n":"아인 글램핑","f":4000,"z":"근거리"},{"n":"코쿤 아일랜드 펜션","f":6000,"z":"백둔리"},{"n":"어린왕자의나무별 펜션","f":6000,"z":"멱골"},{"n":"에이스 펜션","f":5000,"z":"멱골"},{"n":"에코힐링 키즈 풀빌라 펜션","f":4000,"z":"근거리"},{"n":"연인산 온천 리조트","f":6000,"z":"백둔리"},{"n":"열두달 펜션","f":4000,"z":"멱골"},{"n":"열호당 펜션","f":5000,"z":"이곡리"},{"n":"오드아이 키즈 풀빌라 펜션","f":4000,"z":"멱골"},{"n":"오롯하다 글램핑","f":4000,"z":"제령리"},{"n":"오샤 캠핑장","f":4000,"z":"화악리"},{"n":"오쿨리 펜션","f":5000,"z":"멱골"},{"n":"오하 펜션","f":7000,"z":"멱골"},{"n":"옥 펜션","f":5000,"z":"제령리"},{"n":"온더힐 펜션","f":7000,"z":"멱골"},{"n":"옹기종기 펜션","f":4000,"z":"근거리"},{"n":"용당스테이 펜션","f":6000,"z":"멱골"},{"n":"일루 글램핑 스파","f":4000,"z":"멱골"},{"n":"일마레 펜션","f":4000,"z":"제령리"},{"n":"일상탈출 펜션","f":4000,"z":"근거리"},{"n":"자니 애견 펜션","f":8000,"z":"백둔리"},{"n":"자연속공간 펜션","f":4000,"z":"근거리"},{"n":"자연속에둥지 펜션","f":7000,"z":"화악리"},{"n":"장사바위 계곡","f":6000,"z":"백둔리"},{"n":"중바위 캠핑장","f":4000,"z":"근거리"},{"n":"지아 펜션","f":4000,"z":"멱골"},{"n":"지희네 펜션","f":5000,"z":"제령리"},{"n":"지금여기 펜션","f":5000,"z":"제령리"},{"n":"채송화 하우스","f":5000,"z":"제령리"},{"n":"춘향이와 방자 펜션","f":6000,"z":"멱골"},{"n":"캐스트라 글램핑","f":7000,"z":"멱골"},{"n":"캠핑포유 캠핑장&펜션","f":5000,"z":"멱골"},{"n":"코나 펜션","f":7000,"z":"멱골"},{"n":"쿨 펜션","f":4000,"z":"근거리"},{"n":"코지 키즈 펜션","f":12000,"z":"백둔리"},{"n":"통통 키즈 풀빌라 펜션","f":7000,"z":"백둔리"},{"n":"파인넛 펜션","f":7000,"z":"멱골"},{"n":"팡팡 독채 펜션","f":7000,"z":"멱골"},{"n":"퍼니멍멍갤러시하우스 펜션","f":10000,"z":"도대리"},{"n":"포시즌밸리 애견 펜션","f":9000,"z":"백둔리"},{"n":"포인 풀빌라 펜션","f":10000,"z":"화악리"},{"n":"푸른계곡 펜션","f":9000,"z":"백둔리"},{"n":"풀방 펜션","f":4000,"z":"멱골"},{"n":"프라도 캠핑장&펜션","f":4000,"z":"근거리"},{"n":"프랜치캣 풀빌라 펜션","f":4000,"z":"근거리"},{"n":"플레이38 펜션","f":4000,"z":"제령리"},{"n":"하늘다리 애견 동반 펜션","f":10000,"z":"백둔리"},{"n":"하늘숲 스파 펜션","f":4000,"z":"멱골"},{"n":"하릅 펜션","f":7000,"z":"백둔리"},{"n":"항아리바위 계곡","f":6000,"z":"백둔리"},{"n":"헤테로토피아 펜션","f":5000,"z":"멱골"},{"n":"화랑 캠핑장","f":4000,"z":"근거리"}],"catIcons":{"아이스크림 케이크":"🎂","음료":"🥤","스낵 / 과자 / 젤리":"🍿","안주 / 식사 / 라면 / 소스":"🍢","잡화":"🧴","주류":"🔞","아이스크림":"🍦"},"zones":[{"r":"제령리","d":"◀"},{"r":"꽃넘이","d":"◀"},{"r":"백둔리","d":"◀"},{"r":"도대리","d":"◀"},{"r":"멱골","d":"▶"},{"r":"화악리","d":"▶"},{"r":"이곡리","d":"▼"},{"r":"근거리","d":"●"}]};
   let API_URL = "https://script.google.com/macros/s/AKfycby6f9wjEIYCb0Yryvnl8RH35pfaL2OZN-baLx9BXe1GERF769ojMHtHDReGJE9tpNGi/exec";
   /*P_END*/
 
@@ -1265,16 +1398,45 @@
     if (expandedCat && !cats.includes(expandedCat)) expandedCat = "";
     const count = cat => PRODUCTS.filter(p => p.cat === cat).reduce((sum, p) => sum + qtyOf(p.id), 0);
     const box = $("categoryTabs"), prevLeft = box.scrollLeft;
-    box.innerHTML = cats.map(c => {
+    box.innerHTML = `<button type="button" class="cat-chip ${!expandedCat ? "active" : ""}" data-cat=""><span class="cat-ico">🏠</span>추천</button>` + cats.map(c => {
       const n = count(c);
       return `<button type="button" class="cat-chip ${c === expandedCat ? "active" : ""}" data-cat="${esc(c)}">${catIcon(c) ? `<span class="cat-ico">${esc(catIcon(c))}</span>` : ""}${esc(c)}${n ? `<span class="cat-badge">${n}</span>` : ""}</button>`;
     }).join("");
     box.scrollLeft = prevLeft;
+    if (!expandedCat && shownCat) { shownCat = ""; box.scrollLeft = 0; }
     if (expandedCat !== shownCat) { // 카테고리가 바뀌었을 때만 선택된 버튼이 가운데 오도록 이동
       shownCat = expandedCat;
       const el = box.querySelector(".cat-chip.active");
       if (el) { const r = el.getBoundingClientRect(), t = box.getBoundingClientRect(); box.scrollLeft += (r.left + r.width / 2) - (t.left + t.width / 2); }
     }
+  }
+
+  // ===== v1: 상황 바로가기 (초기 TOP5 · 나중에 주문 데이터로 자동 교체 예정) =====
+  const SITUATIONS = [
+    { key: "forgot", label: "깜빡한 물건", sub: "칫솔, 충전기, 생리대 등", items: ["1박2일 칫솔치약세트", "2080 칫솔", "2080 치약 125g", "C타입 분리형충전기", "8핀 분리형충전기 (아이폰)", "5핀 일체형충전기", "좋은느낌 슬림 날개", "좋은느낌 울트라 오버나이트 4P", "탬폰 10입", "리뉴 렌즈세척액 60ml 세트", "도루코 일회용면도기", "센카 퍼펙트휩 클렌징폼", "기본머리끈 (검정 5입)", "세면타올", "여성 스니커즈 양말 (흰색)", "남성 트렁크팬티", "깨끗한나라 물티슈 캡형 70매", "에이스밴드S (일반형)", "모기기피제 (분사형)", "삼선 슬리퍼 (230~280)"] },
+    { key: "drink", label: "BBQ · 술", sub: "술, 얼음, 쌈장 등", items: ["소주 360ml[병]", "카스 500ml [캔]", "양념듬뿍 쌈장", "종이접시 230mm (10입)", "종이컵 (30입)", "나무젓가락 (10입)", "코카콜라 1.5L", "칠성사이다 1.5L[페트]", "순수얼음 3KG", "컵얼음 [그란데]", "맥주 피쳐 1.6L[페트]", "소주 640ml[페트]", "자연참숯", "호일 싼 생고구마", "기가마시멜로우 4입", "추억의 쫀디기", "위생호일", "생와사비", "맛김치 400g", "키친타올 1P"] },
+    { key: "snack", label: "2차 안주", sub: "아이스크림, 마른안주 등", items: ["투게더", "우노 피자", "옥수수콘치즈 255g", "하리보 젤리", "컵라면", "봉지라면", "허니버터 오징어 52g", "왕커다란 쥐포 2마리 95g", "질러육포 30g", "먹태구이채 35g", "숏다리 20g", "새우깡, 매운새우깡 90g", "포카칩", "허니버터칩 120g", "더커진 국물떡볶이 300g", "고래사어묵탕", "비비고 왕교자 315g", "멕시카나 닭강정", "하겐다즈 작은컵/스틱", "구구크러스터"] }
+  ];
+  // 최근 30일 주문 수량 순으로 정렬 (서버가 SETTINGS.sales30 = {상품이름: 수량} 을 보내 주면 자동 적용, 없으면 위 순서 그대로)
+  const sitOrder = items => { const s = (SETTINGS && SETTINGS.sales30) || null; if (!s) return items; return items.map((n, i) => [n, i]).sort((a, b) => ((s[b[0]] || 0) - (s[a[0]] || 0)) || (a[1] - b[1])).map(x => x[0]); };
+  const sitByHour = h => (h >= 21 || h < 5) ? "snack" : (h >= 17 ? "drink" : "forgot");
+  const SIT_NOW = sitByHour(new Date().getHours());
+  let sitPick = SIT_NOW;
+  function renderSituations() {
+    const s = SITUATIONS.find(x => x.key === sitPick) || SITUATIONS[0];
+    const rows = sitOrder(s.items).map(n => PRODUCTS.find(p => p.name === n)).filter(Boolean).map((p, i) => {
+      const n = qtyOf(p.id), hasOpt = p.options && p.options.length;
+      const ctrl = p.soldOut ? `<span class="soldout-tag">품절</span>`
+        : hasOpt ? `<button class="opt-btn ${n ? "on" : ""}" data-act="opt" data-id="${p.id}">${n ? n + "개 선택됨" : "맛 선택"}</button>`
+        : `<div class="qty-box"><button class="qty-btn" data-act="minus" data-id="${p.id}">-</button><span class="qty-num">${n}</span><button class="qty-btn plus" data-act="plus" data-id="${p.id}">+</button></div>`;
+      return `<div class="sit-row"><span class="sit-rank">${String(i + 1).padStart(2, "0")}</span><div class="sit-info"><div class="sit-name">${esc(p.name)}</div><div class="sit-price">${formatWon(p.price)}</div></div>${ctrl}</div>`;
+    }).join("");
+    $("productList").innerHTML = `<div class="sit">
+      <div class="sit-title">상황별 AI 추천품목</div>
+      <div class="sit-btns">${SITUATIONS.map(x => `<button type="button" class="sit-btn ${x.key === s.key ? "on" : ""}" data-sit="${x.key}">${esc(x.label)}<small>${esc(x.sub)}</small></button>`).join("")}</div>
+      <div class="sit-list"><h3>${esc(s.label)} TOP20</h3>${rows || '<div class="sit-hint">상품을 찾지 못했어요</div>'}</div>
+      <div class="sit-hint">다른 상품은 위 검색창이나 카테고리에서 찾을 수 있어요</div>
+    </div>`;
   }
 
   function renderProducts() {
@@ -1289,9 +1451,8 @@
     }
 
     if (!expandedCat) {
-      $("productList").innerHTML = q
-        ? `<div class="empty-state">검색 결과가 없습니다.</div>`
-        : `<div class="category-empty">상품을 보려면 위에서 원하는 카테고리를 선택해 주세요.</div>`;
+      if (q) $("productList").innerHTML = `<div class="empty-state">검색 결과가 없습니다.</div>`;
+      else renderSituations();
       return;
     }
 
@@ -1451,7 +1612,7 @@
     const b = e.target.closest("[data-cat]");
     if (!b) return;
     expandedCat = b.dataset.cat;
-    activeCat = expandedCat;
+    activeCat = expandedCat || "전체";
     expandedSubs = new Set();
     categoryMenuOpen = false;
     try { sessionStorage.setItem("sevenLastCategory", expandedCat); } catch (e) {}
@@ -1488,6 +1649,8 @@
     refresh();
   });
   $("productList").addEventListener("click", e => {
+    const sitBtn = e.target.closest("[data-sit]");
+    if (sitBtn) { sitPick = sitBtn.dataset.sit; renderSituations(); return; }
     const subToggle = e.target.closest("[data-sub-toggle]");
     if (subToggle) {
       const sub = subToggle.dataset.subToggle;
