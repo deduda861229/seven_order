@@ -801,6 +801,11 @@
   .tob-res .tq{width:100%;box-sizing:border-box;margin-top:6px;border:1px solid var(--border);border-radius:10px;padding:10px;font:inherit;font-size:16px}
   .tob-res .del{margin-top:6px;background:none;border:none;color:var(--subtext);font:inherit;font-size:12.5px;text-decoration:underline;cursor:pointer;padding:2px 0}
   .tob-res .ch{padding:8px 12px;border-radius:99px;border:1.5px solid var(--primary);color:var(--primary);background:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+  /* ===== v13: 중분류 칸 대표 사진 3장 ===== */
+  .sub-pics{display:inline-flex;flex:0 0 auto;align-items:center;margin-right:2px}
+  .sub-pics img{width:26px;height:26px;border-radius:8px;background:#fff;object-fit:contain;border:1.5px solid #fff;box-shadow:0 0 0 1px var(--border);margin-left:-10px}
+  .sub-pics img:first-child{margin-left:0}
+  @media (max-width:390px){.sub-pics img{width:22px;height:22px;margin-left:-9px}}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 </head>
@@ -1507,6 +1512,8 @@
       const items = groups.get(sub);
       const gi = lastGroups.push([expandedCat, flat ? items[items.length - 1].sub : sub]) - 1;
       const opened = flat || expandedSubs.has(sub);
+      const s30 = (SETTINGS && SETTINGS.sales30) || {};
+      const topPics = items.map((p, i) => [p, i]).sort((a, b) => ((s30[b[0].name] || 0) - (s30[a[0].name] || 0)) || (a[1] - b[1])).slice(0, 3).map(x => x[0]);
       const subCartCount = PRODUCTS
         .filter(p => p.cat === expandedCat && p.sub === sub)
         .reduce((sum, p) => sum + qtyOf(p.id), 0);
@@ -1515,6 +1522,7 @@
         <button type="button" class="subcategory-head ${opened ? "active" : ""}"
           data-sub-toggle="${esc(sub)}" aria-expanded="${opened}">
           <span class="subcategory-head-left">
+            <span class="sub-pics" aria-hidden="true">${topPics.map(p => `<img src="img/${encodeURIComponent(p.id)}.jpg?v=1" alt="" loading="lazy" decoding="async" onerror="this.remove()">`).join("")}</span>
             <span>${esc(sub)}</span>
             <span class="subcategory-count">상품 ${items.length}개</span>
             ${subCartCount ? `<span class="subcategory-count">장바구니 ${subCartCount}개</span>` : ""}
