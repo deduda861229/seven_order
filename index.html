@@ -786,7 +786,7 @@
   .bundle-banner{background:#f6efe2;border-color:#e6d7b8;color:#5e4413;border-radius:12px}
   .bundle-banner.ok{background:var(--tint);border-color:#bfe0d4;color:var(--primary-dark)}
   .bundle-tag{border-radius:999px;padding:2px 8px}
-  .item-thumb{border-color:var(--border);background:#f3efe6}
+  .item-thumb{border-color:var(--border);background:#fff;object-fit:contain}
     .card-box{display:grid;gap:8px;background:#fff;border:1.5px solid var(--primary);border-radius:14px;padding:12px;margin:-2px 0 2px}
   .card-box .cb-row{display:grid;grid-template-columns:1fr 96px;gap:8px}
   .card-box input{width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:10px;padding:12px;font:inherit;font-size:17px;letter-spacing:.5px;background:#fff}
@@ -1534,7 +1534,7 @@
           else ctrl = `<div class="qty-box"><button class="qty-btn" data-act="minus" data-id="${p.id}">-</button><span class="qty-num">${n}</span><button class="qty-btn plus" data-act="plus" data-id="${p.id}">+</button></div>`;
           html += `
           <div class="item-card ${n ? "selected" : ""} ${p.soldOut ? "sold" : ""} ${p.id === moveId ? "moving" : ""}">
-            ${/^data:image\//.test(p.img || "") ? `<img class="item-thumb" src="${p.img}" alt="${esc(p.name)}" loading="lazy">` : ""}
+            <img class="item-thumb" src="img/${encodeURIComponent(p.id)}.jpg?v=1" alt="${esc(p.name)}" loading="lazy" decoding="async" onerror="this.remove()">
             <div class="item-info">
               <div class="item-name">${esc(p.name)}${p.hit ? '<span class="hit-tag">HIT</span>' : ""}${(() => { const bu = getBundleUnit(p); if (!bu) return ""; const active = bStates[bu.group]?.active; return `<span class="bundle-tag ${bu.req === 3 ? "b3" : "b4"}${active ? " applied" : ""}">${bu.req}캔 ${formatWon(bu.price)} · 캔당 ${formatWon(bu.unit)}</span>`; })()}</div>
               ${p.note ? `<div class="item-note">${esc(p.note)}</div>` : ""}
