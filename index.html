@@ -783,7 +783,21 @@
   .bundle-banner.ok{background:var(--tint);border-color:#bfe0d4;color:var(--primary-dark)}
   .bundle-tag{border-radius:999px;padding:2px 8px}
   .item-thumb{border-color:var(--border);background:#f3efe6}
-  </style>
+    .card-box{display:grid;gap:8px;background:#fff;border:1.5px solid var(--primary);border-radius:14px;padding:12px;margin:-2px 0 2px}
+  .card-box .cb-row{display:grid;grid-template-columns:1fr 96px;gap:8px}
+  .card-box input{width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:10px;padding:12px;font:inherit;font-size:17px;letter-spacing:.5px;background:#fff}
+  .card-box input:focus{outline:2px solid var(--primary);outline-offset:0}
+  .card-box .cb-lbl{font-size:12.5px;font-weight:700;color:var(--subtext);margin:0 0 -4px 2px}
+  .card-warn{margin:0;font-size:12.5px;line-height:1.5;font-weight:600;color:#7a4b00;background:#fff4d6;border:1px solid #f1d58a;border-radius:10px;padding:8px 10px}
+  .tob-res{display:grid;gap:6px;margin-top:8px}
+  .tob-res .ti{background:#fff;border:1px solid var(--border);border-radius:12px;padding:9px 11px;font-size:14px;line-height:1.45}
+  .tob-res .ok{color:var(--primary);font-weight:700}.tob-res .ask{color:#5e4413;font-weight:700}.tob-res .no{color:#6b665c}
+  .tob-res .chs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .tob-res .need{border:1.5px solid #e8a23a;background:#fffaf0}
+  .tob-res .tq{width:100%;box-sizing:border-box;margin-top:6px;border:1px solid var(--border);border-radius:10px;padding:10px;font:inherit;font-size:16px}
+  .tob-res .del{margin-top:6px;background:none;border:none;color:var(--subtext);font:inherit;font-size:12.5px;text-decoration:underline;cursor:pointer;padding:2px 0}
+  .tob-res .ch{padding:8px 12px;border-radius:99px;border:1.5px solid var(--primary);color:var(--primary);background:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+</style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 </head>
 <body>
@@ -847,6 +861,7 @@
     <div class="field-group">
       <label for="tobaccoInput">🚬 담배가 필요하신가요? (선택)</label>
       <textarea id="tobaccoInput" rows="2" placeholder="필요하실 때만 적어주세요. 예) 에쎄 체인지 1갑, 말보로 레드 2갑"></textarea>
+      <div class="tob-res" id="tobRes"></div>
       <p class="field-help">🪪 술·담배는 수령 시 신분증을 확인해요. (미성년자 판매 불가)</p>
     </div>
 
@@ -855,7 +870,12 @@
       <div class="pay-opts">
         <label class="pay-opt"><input type="radio" name="payMethod" value="계좌이체"><span><b>계좌이체</b></span></label>
         <div class="acct" id="acctBox" style="display:none"></div>
-        <label class="pay-opt"><input type="radio" name="payMethod" value="카드결제"><span><b>카드결제</b><small>현장 카드단말기가 없어, 카드번호와 유효기간을 알려주시면 결제를 진행해 드리겠습니다.</small></span></label>
+        <label class="pay-opt"><input type="radio" name="payMethod" value="카드결제"><span><b>카드결제</b><small>현장 카드단말기가 없어요. 아래에 카드번호와 유효기간을 적어 주시면 결제해 드릴게요.</small></span></label>
+        <div class="card-box" id="cardBox" style="display:none">
+          <div class="cb-lbl">카드번호 · 유효기간</div>
+          <div class="cb-row"><input id="cardNum" inputmode="numeric" autocomplete="off" placeholder="카드번호 숫자만" maxlength="19"><input id="cardExp" inputmode="numeric" autocomplete="off" placeholder="MM/YY" maxlength="5"></div>
+          <p class="card-warn">⚠️ 입력하신 카드 정보는 결제 처리에만 사용되며, 어디에도 보관하지 않습니다.</p>
+        </div>
         <label class="pay-opt"><input type="radio" name="payMethod" value="만나서 현금결제"><span><b>만나서 현금결제</b></span></label>
       </div>
     </div>
@@ -1706,7 +1726,7 @@
     });
     const disc = Math.max(0, rawTotal - total);
     const tobacco = $("tobaccoInput").value.trim();
-    if (tobacco) lines.push("------------------------", "🚬 담배 요청 (선택 · 최소주문금액 미포함)", tobacco, "※ 담배 재고·금액은 확인 후 안내 부탁드립니다.");
+    drawTob(); if (tobacco) { lines.push("------------------------", "🚬 담배 요청 (선택 · 최소주문금액 미포함)", ...tobLines(), "※ 담배 재고·금액은 확인 후 안내 부탁드립니다."); }
     const fee = feeOf(total);
     lines.push("------------------------");
     if (disc > 0) lines.push(`■ 정가 합계: ${formatWon(rawTotal)}`, `■ 교차할인: -${formatWon(disc)}`);
@@ -1726,7 +1746,7 @@
     return {
       id: "o" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), no: getOrderNo(),
       t: Date.now(), place, pension: pensionSel || "", ...(pensionSel ? zoneInfo(pensionSel) : { zone: "", dir: "" }), phone: $("memoInput").value.trim(),
-      items, tobacco, pay: payVal(), sum: total, disc: Math.max(0, rawTotal - total),
+      items, tobacco, tob: tobacco ? (drawTob(), tobData()) : [], pay: payVal(), sum: total, disc: Math.max(0, rawTotal - total),
       fee: fee === null ? null : fee, final: fee === null ? null : total + fee
     };
   }
@@ -1759,7 +1779,21 @@
     try { await navigator.clipboard.writeText(t); }
     catch (e) { const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta); }
   }
-  function renderAcct() { ["acctBox", "acctBox2"].forEach(renderAcctBox); }
+  function renderAcct() { ["acctBox", "acctBox2"].forEach(renderAcctBox); renderCard(); }
+  // ===== 카드결제: 카드번호·유효기간 입력 (서버 임시 보관함으로만 보내고, 이 기기엔 저장하지 않음) =====
+  const cardDigits = () => $("cardNum").value.replace(/\D/g, "");
+  function renderCard() { const on = payVal() === "카드결제"; $("cardBox").style.display = on ? "grid" : "none"; }
+  function clearCard() { $("cardNum").value = ""; $("cardExp").value = ""; $("cardBox").style.display = "none"; }
+  $("cardNum").addEventListener("input", e => { const d = cardDigits().slice(0, 16); e.target.value = d.replace(/(\d{4})(?=\d)/g, "$1 "); if (d.length === 16) $("cardExp").focus(); });
+  $("cardExp").addEventListener("input", e => { let d = e.target.value.replace(/\D/g, "").slice(0, 4); if (d.length === 1 && +d > 1) d = "0" + d; e.target.value = d.length > 2 ? d.slice(0, 2) + "/" + d.slice(2) : d; });
+  function cardOk() {
+    if (payVal() !== "카드결제") return true;
+    const n = cardDigits(), m = $("cardExp").value.match(/^(\d{2})\/(\d{2})$/);
+    if (n.length < 14 || n.length > 16) { alert("카드번호를 정확히 적어 주세요. (14~16자리 숫자)"); $("cardNum").focus(); return false; }
+    const now = new Date(), yy = now.getFullYear() % 100, mm = now.getMonth() + 1;
+    if (!m || +m[1] < 1 || +m[1] > 12 || +m[2] < yy || (+m[2] === yy && +m[1] < mm)) { alert("유효기간을 MM/YY 로 적어 주세요. (예: 08/28)"); $("cardExp").focus(); return false; }
+    return true;
+  }
   function renderAcctBox(id) {
     const S = SETTINGS, box = $(id);
     box.style.display = S.account && payVal() === "계좌이체" ? "flex" : "none";
@@ -1780,7 +1814,19 @@
   $("closeModalBtn").addEventListener("click", () => $("orderModal").classList.remove("open"));
   $("pensionInput").addEventListener("input", refreshPreview);
   $("memoInput").addEventListener("input", refreshPreview);
-  $("tobaccoInput").addEventListener("input", refreshPreview);
+  $("tobaccoInput").addEventListener("input", () => { drawTob(); refreshPreview(); });
+  const setTobSeg = (i, v) => { $("tobaccoInput").value = tobItems.map((y, k) => k === i ? v : y.raw).filter(Boolean).join(", "); drawTob(); refreshPreview(); try { saveCart(); } catch (x) {} };
+  $("tobRes").addEventListener("click", e => {
+    const d = e.target.closest("[data-del]"); if (d) { setTobSeg(+d.dataset.del, ""); return; }
+    const b = e.target.closest(".ch"); if (!b) return;
+    const i = +b.dataset.i; setTobSeg(i, b.dataset.n + " " + tobItems[i].q + "갑");
+  });
+  $("tobRes").addEventListener("input", e => {
+    const q = e.target.closest(".tq"); if (!q) return;
+    const i = +q.dataset.i, v = TB().nz(q.value);
+    const hit = v ? TOB_NAMES.filter(n => TB().nz(n).includes(v)).slice(0, 20) : [];
+    document.querySelector('[data-list="' + i + '"]').innerHTML = hit.map(n => tobChip(i, n)).join("") || (v ? '<span class="no">없어요. 다르게 적어 보세요.</span>' : "");
+  });
   function orderFormOk() {
     if (!meetsMinimumOrder()) return false;
     if (pensionList().length && !pensionSel && !pensionOther) { alert("배달받으실 펜션을 선택해 주세요!"); openPensionPicker(); return false; }
@@ -1789,8 +1835,92 @@
     if (digits.length < 9) { alert("연락 가능한 연락처를 입력해 주세요! (예: 010-1234-5678)"); $("memoInput").focus(); return false; }
     return true;
   }
+  // ===== 담배: 오타·줄임말·한영 실수 알아듣기 → 애매하면 보기 버튼 (이름만, 가격 없음) =====
+  // 담배 이름 찾기 (손님 페이지·접수 화면 공용) — T: [[이름,가격]] 또는 [[이름]], LEARN: {손님말: 상품이름}
+  function makeTob(T,LEARN){
+    LEARN=LEARN||{};
+    // ① 상표 별명·오타  ② 색·뜻이 같은 말
+    const AL=[[/^(s|에스|에세|애쎄|애세|엣세)(?=[가-힣a-z0-9]|$)/,"에쎄"],[/esse|에세|애쎄|애세/g,"에쎄"],[/marlboro|말보루|말버러|말보르|말버로|말보/g,"말보로"],[/말보로로/g,"말보로"],
+      [/mevius|매비우스|메비유스|메비/g,"메비우스"],[/메비우스우스/g,"메비우스"],[/dunhill|덴힐|던힐|던일/g,"던힐"],[/raison|레죵|래종|래죵/g,"레종"],[/^this|디쓰/g,"디스"],[/디플/g,"디스플러스"],
+      [/parliament|팔리아먼트|팔라멘트|팔리아멘|팔리/g,"팔리아멘트"],[/팔리아멘트아멘트|팔리아멘트트/g,"팔리아멘트"],[/bohem|보햄/g,"보헴"],[/보헴(?!시가)/g,"보헴시가"],[/camel|캐멀|캐멜/g,"카멜"],[/kent|캔트/g,"켄트"],
+      [/virginia|버지니아슬림|버지니어/g,"버지니아"],[/cloud9|cloudnine|클라우드9|클나/g,"클라우드나인"],[/davidoff|다비도프|다비도/g,"다비도프"],[/terea|테레아|테리어/g,"테리아"],
+      [/iqos|아이코스|아코스/g,"아이코스"],[/^lil|^릴/g,"릴"],[/fiit|핏/g,"fiit"],[/miix|mix/g,"믹스"],[/evo/g,"에보"],[/sentia/g,"센티아"],[/season/g,"시즌"],[/aim/g,"에임"],[/neo/g,"네오"],
+      [/빨강|빨간|빨|red/g,"레드"],[/파랑|파란|blue/g,"블루"],[/하양|하얀|흰|white/g,"화이트"],[/검정|검은|black|블렉/g,"블랙"],[/gold/g,"골드"],[/silver|은색/g,"실버"],
+      [/보라|purple/g,"퍼플"],[/초록|녹색|green/g,"그린"],[/노랑|노란|yellow|옐로(?!우)/g,"옐로우"],[/멘톨|박하|menthol|맨솔/g,"멘솔"],[/ice/g,"아이스"],[/frost/g,"프로스트"],
+      [/prime|프라임/g,"프라임"],[/special/g,"스페셜"],[/슈퍼|super/g,"수퍼"],[/슬림/g,"슬림"],
+      [/(mm|미리|밀리|미리그램|밀리그램|미리그람)/g,"mg"],[/체이지|채인지|체인즈|채인즈|change/g,"체인지"]];
+    const base=s=>String(s).normalize("NFKC").toLowerCase().replace(/\+/g,"플러스").replace(/\((new|곽|팩|set|클래식)\)|\(구[^)]*\)?|\(\(구\)[^)]*$/gi,"").replace(/[^0-9a-z가-힣.]/g,"");
+    const nz=s=>{let x=base(s);AL.forEach(([r,v])=>{x=x.replace(r,v)});return x};
+    // ③ 한/영 키 실수: "dpTp cpdlswl" → "에쎄 체인지"
+    const KM={q:"ㅂ",w:"ㅈ",e:"ㄷ",r:"ㄱ",t:"ㅅ",y:"ㅛ",u:"ㅕ",i:"ㅑ",o:"ㅐ",p:"ㅔ",a:"ㅁ",s:"ㄴ",d:"ㅇ",f:"ㄹ",g:"ㅎ",h:"ㅗ",j:"ㅓ",k:"ㅏ",l:"ㅣ",z:"ㅋ",x:"ㅌ",c:"ㅊ",v:"ㅍ",b:"ㅠ",n:"ㅜ",m:"ㅡ",Q:"ㅃ",W:"ㅉ",E:"ㄸ",R:"ㄲ",T:"ㅆ",O:"ㅒ",P:"ㅖ"};
+    const CH="ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ",JU="ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ",JO=["","ㄱ","ㄲ","ㄳ","ㄴ","ㄵ","ㄶ","ㄷ","ㄹ","ㄺ","ㄻ","ㄼ","ㄽ","ㄾ","ㄿ","ㅀ","ㅁ","ㅂ","ㅄ","ㅅ","ㅆ","ㅇ","ㅈ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
+    const VC={"ㅗㅏ":"ㅘ","ㅗㅐ":"ㅙ","ㅗㅣ":"ㅚ","ㅜㅓ":"ㅝ","ㅜㅔ":"ㅞ","ㅜㅣ":"ㅟ","ㅡㅣ":"ㅢ"},FC={"ㄱㅅ":"ㄳ","ㄴㅈ":"ㄵ","ㄴㅎ":"ㄶ","ㄹㄱ":"ㄺ","ㄹㅁ":"ㄻ","ㄹㅂ":"ㄼ","ㄹㅅ":"ㄽ","ㄹㅌ":"ㄾ","ㄹㅍ":"ㄿ","ㄹㅎ":"ㅀ","ㅂㅅ":"ㅄ"};
+    const isV=c=>!!c&&JU.includes(c),isJ=c=>!!c&&JO.indexOf(c)>0;
+    function en2ko(s){
+      const a=[...s].map(c=>KM[c]||KM[c.toLowerCase()]||c);let o="",i=0;
+      while(i<a.length){const c=a[i];
+        if(CH.includes(c)&&isV(a[i+1])){let v=a[i+1],j=i+2;if(VC[v+a[j]]){v=VC[v+a[j]];j++}
+          let jo="";if(isJ(a[j])&&!isV(a[j+1])){const cc=FC[a[j]+a[j+1]];if(cc&&!isV(a[j+2])){jo=cc;j+=2}else{jo=a[j];j++}}
+          o+=String.fromCharCode(0xAC00+(CH.indexOf(c)*21+JU.indexOf(v))*28+JO.indexOf(jo));i=j}
+        else{o+=c;i++}}
+      return o;
+    }
+    const J=s=>[...s].map(c=>{const k=c.charCodeAt(0)-0xAC00;if(k<0||k>11171)return c;return String.fromCharCode(0x1100+Math.floor(k/588),0x1161+Math.floor(k%588/28))+(k%28?String.fromCharCode(0x11A7+k%28):"")}).join("");
+    const bi=x=>{const a=new Set();for(let i=0;i<x.length-1;i++)a.add(x.slice(i,i+2));if(x.length<2)a.add(x);return a};
+    const dice=(a,b)=>{const A=bi(a),B=bi(b);let c=0;A.forEach(x=>{if(B.has(x))c++});return 2*c/(A.size+B.size)};
+    const NT=T.map(([n,p])=>{const k=nz(n);return{n,p,k,j:J(k)}});
+    function look1(q){
+      if(!q)return{s:"none",c:[],v:0};
+      const ex=NT.filter(t=>t.k===q);if(ex.length===1)return{s:"one",c:ex,v:9};
+      if(LEARN[q]){const L=NT.find(t=>t.n===LEARN[q]);if(L)return{s:"one",c:[L],v:9,learned:1};}   // ④ 사장님이 골라 준 기억
+      const qj=J(q);
+      const c=NT.map(t=>({...t,v:dice(qj,t.j)+(t.k.includes(q)?0.5:0)})).filter(t=>t.v>=0.45).sort((a,b)=>b.v-a.v);
+      if(!c.length)return{s:"none",c:[],v:0};
+      const g=c.filter(t=>t.v>=c[0].v-0.12).slice(0,4);
+      if(g.length===1&&c[0].v>=1.2)return{s:"one",c:g,v:c[0].v};      // 확실할 때만 자동 확정
+      return{s:"many",c:(g.length>1?g:c.slice(0,3)),v:c[0].v};          // 후보 여러 개 · 오타 의심 → 고르기
+    }
+    function look(name){
+      const q=nz(name),r=look1(q);r.key=q;
+      if(/[a-z]{3}/i.test(name)&&!/[가-힣]/.test(name)){              // 영어로만 적었으면 한/영 실수도 확인
+        const q2=nz(en2ko(name)),r2=look1(q2);if(r2.v>r.v){r2.key=q;return r2}
+      }
+      return r;
+    }
+    const KN={"한":1,"하나":1,"두":2,"둘":2,"세":3,"셋":3,"네":4,"넷":4,"다섯":5,"여섯":6,"일곱":7,"여덟":8,"아홉":9,"열":10};
+    function parse(txt){
+      return String(txt||"").split(/[,\n/·]|그리고|하고\s/).map(x=>x.trim()).filter(Boolean).map(raw=>{
+        let q=1,name=raw,m;
+        if((m=raw.match(/\s*(\d+|한|하나|두|둘|세|셋|네|넷|다섯|여섯|일곱|여덟|아홉|열)\s*(갑|개|보루)\s*$/))){
+          q=(KN[m[1]]||+m[1])*(m[2]==="보루"?10:1);name=raw.slice(0,m.index);
+        }else if((m=raw.match(/(?:\s+|[x×*]\s*)(\d+)\s*$/i))){q=+m[1];name=raw.slice(0,m.index)}   // 띄어 쓴 숫자 = 갑
+        else if((m=raw.match(/\s*(보루)\s*$/))){q=10;name=raw.slice(0,m.index)}
+        name=name.trim();return{raw,name,q:Math.min(99,Math.max(1,q)),...look(name)};
+      });
+    }
+    return{parse,look,nz,en2ko};
+  }
+  const TOB_NAMES = ["버블몬 M7 2.0ml","버블몬 스타요거 2.0ml","버블몬 오포 2.0ml","릴 하이브리드용 액상카트리지","에쎄체인지1mg","메비우스스카이블루(곽)","에쎄프라임","던힐 6mg(NEW)","디스플러스","레종프렌치요고","에쎄 체인지 슈팅레드","에쎄 히말라야 윈터","레종 이오니아 미스틱퍼플","보헴시가 시그니처 슈퍼슬림","레종 이오니아 썸머레드","에쎄 히말라야 샤인","보헴 쿠바나 맥스","레종 프렌치 나이트에펠","심플(클래식)","한라산","디스","레종블루(3mg)","시즌","클라우드나인5MG","타임Mid","에쎄원","New라일락","더원 1mg(블루)","에쎄스페셜골드","에쎄수","레종블랙(1mg)","더원 0.5(오렌지)","클라우드나인1mg","에쎄수0.5","보헴시가넘버1","보헴시가넘버6","에쎄골든리프","더원 0.1(화이트)","에쎄수0.1mg","심플에이스1mg","엣지1mg","에쎄스페셜골드1mg","다비도프클래식(6MG)","보헴시가마스터","다비도프리치블루(3MG)","보헴시가넘버3","에쎄아이스1mg(멘솔)","보헴시가쿠바나더블","보헴시가쿠바나샷1MG","보헴시가미니1mg","보헴시가미니5mg","에쎄프레쏘1mg","디스아프리카 룰라","에쎄체인지4mg","에쎄골든리프1mg","에쎄체인지W1mg","더원체인지1mg","디스아프리카몰라","보헴시가슬림핏(브라운)","GT 아이스볼트6mg","레종프렌치블랙","에쎄스페셜골드0.5mg","에쎄 체인지업","보헴시가 리브레","에쎄로열팰리스","디스 아프리카 아이스잭","에쎄 체인지 린","에쎄 체인지 빙","보헴파이프스코티","에쎄 히말라야1mg","에쎄 체인지 프로즌1mg","레종 프렌치 아이스블랑","보헴시가 카리브","에쎄 체인지 그램1mg","보헴시가 아이스핏","레종 프렌치 썸3mg","에쎄 이츠 딥브라운1mg","레종 이오니아 아일랜드핑크","레종 이오니아 아쿠아그린","MIIX 믹스 업투","MIIX 믹스 오라썸","에임 블루밍","에임 커플","에임 아이스노우","에임 시가리쉬","에임 아이스피크","에임 탱고","MIIX 믹스 보나썸","MIIX 믹스 아이스 모아","에임 헤이즈","레임 아이스미드","에임 리모","MIIX 믹스 퍼플썸","MIIX 믹스 레드썸","에임 체인지업","MIIX 믹스 시가컬렉션","에임 리믹스","나우 러스트","나우 블루","나우 체인지","나우 옐로우","나우 코랄","Fiit 체인지업","Fiit 쿨샷","MIIX 믹스(릴 하이브리드)","MIIX 아이스(릴 하이브리드)","MIIX 프렌치","MIIX 아이스더블","MIIX 클래시(릴 하이브리드)","MIIX 아이스 뱅","MIIX 믹스 콤보","에임 트와이스","에임 카메오","MIIX 믹스 아이션","에임 아이스러시","MIIX 믹스 블루썸","런던에디션X던힐 1.5mg","던힐파인컷1mg","던힐파인컷수프림","던힐파인컷0.1mg","던힐파인컷프로스트1mg","켄트SS(로스만)화이트1mg","켄트 퍼플1mg","던힐 3mg(NEW)","던힐 1mg(NEW)","던힐 프로스트(NEW)","던힐스위치ONE(NEW)","던힐 파인컷 멜로우 크러쉬4.5","뷰즈 콜드 프레시2.0ml(new)","뷰즈 퍼플 프레시2.0ml(new)","뷰즈 그린 스파크2.0ml(new)","뷰즈 펄 프레시2.0ml(new)","뷰즈 슬림 쿨 프레시2.0ml","뷰즈 슬림 다크 스무스2.0ml","뷰즈 슬림 포레스트 믹스2.0ml","뷰즈 슬림 퍼플 스무스2.0ml","뷰즈 슬림 블라썸 스무스2.0ml","뷰즈 슬림 펄 스파크2.0ml","하이퍼용 네오 아일랜드클릭","하이퍼용 네오 부스트","하이퍼용 네오 퍼플부스트","하이퍼용 네오 토바코스위치","말보로 비스타 가든 스플래시","말보로딥블렌드11","말보로딥블렌드23","말보로레드BOX","말보로화이트후레쉬","말보로미듐B","팔리아멘트아쿠아5","말보로골드오리지널","버지니아슬림골드","버지니아슬림블루","말보로실버","팔리아멘트원(1mg)","버지니아슬림1mg","팔리아멘트아쿠아3","말보로블랙후레쉬","말보로 아이스 블라스트","말보로아이스블라스트원","팔리아멘트하이브리드5","말보로하이브리드1mg","말보로하이브리드5mg","팔리아멘트하이브리드","팔리아멘트수퍼슬림레드","팔리아멘트수퍼슬림 원","말보로 비스타 트로피컬스플래","말보로 비스타 트로피컬브리즈","말보로 비스타 포레스트미스트","말보로 비스타 썸머스플래시","말보로 비스타 블러썸 미스트","테리아 스탈링 펄","센티아 클래식 골드","테리아 블랙루비","테리아 트와일라잇펄","센티아 클래식 다크그린","테리아 리비에라펄","테리아 샤인펄","테리아 리모나펄","테리아 오닉스아망펄","테리아 오닉스캘리펄","테리아 앰버","테리아 실버","테리아 블랙그린","테리아 블루","테리아 그린","테리아 그린징","테리아 블랙퍼플","테리아 퍼플웨이브","테리아 유젠웨이브","테리아 썸머웨이브","테리아 오아시스펄","테리아 썬펄","테리아 러셋","테리아 티크","메비우스LBS 아이스피즈SS(NEW)","메비우스LBS 아이스바나2mg(NEW)","메비우스LBS 아이스프로스트1mg","메비우스LBS 나이스티3mg(NEW)","메비우스아이스트위스트SS 1mg","메비우스아이스트위스트SS 4mg","메비우스스카이블루소프트(팩)","메비우스 윈드블루","메비우스LSS원","메비우스LSS윈드블루3mg","메비우스오리지널","메비우스 E스타일 6(new)","메비우스 E스타일 3(new)","메비우스LBS 아이스스톰","메비우스 LBS 옐로우","메비우스 LBS 옐로우 3mg","메비우스 LBS 믹스그린 1mg","메비우스 LBS 옐로우 SS 1mg","메비우스LBS 트로피컬믹스3mg","메비우스 스카이블루 롱스","메비우스LBS 선셋비치","메비우스LBS 스파클링듀","에보 엠버","에보 옐로우옵션","에보 탠","에보 슬레이트","스타터패키지(SET)","버블몬 알포2.0ml","버블몬 블루2.0ml","버블몬 모또2.0ml","버블몬 큐브 피쳐스4.8ml","버블몬 큐브 아쿠아4.8ml","버블몬 아이스포레스트2.0ml(구.멘솔)","스팀웍스)알로아 3.0ml","스팀웍스)피오나 3.0ml","스팀웍스)그레이포 3.0ml","스팀웍스)엠멘솔 3.0ml","요즈 옙포10ml","요즈 옙샤인10ml","크리스탈 멘솔 2.0ml","크리스탈 레모나임 2.0ml","크리스탈 코라 2.0ml","크리스탈 메리메리즈 2.0ml","요즈 옙앱10ml","버블몬 코니몽2.0ml","볼드 아이스블루10ml","볼드 아이스퍼플10ml","옙(YEAP) 퍼플4.8ml","옙(YEAP) 블루4.8ml","옙(YEAP) 샤이니4.8ml","레딜제로 그레이프아이스3ml","레딜제로 멘솔민트3ml","옙(YEAP) 리마4.8ml","옙(YEAP) 배리4.8ml","레딜제로 레몬에이드3ml","레딜제로 에너지부스터3ml","버블몬Big 알포4.8ml","버블몬Big 배몽4.8ml","버블몬Big 청사4.8ml","스팀웍스 씨오션6ml","스모키 쥬시박2.0ml","스모키 폴라2.0ml","아이코스 일루마i(브리즈블루)","아이코스 일루마i(미드나잇블랙)","아이코스 일루마i 원(미드나잇블랙)","아이코스 일루마i 원(브리즈블루)","아이코스 일루마i 원(리프그린)","글로 하이퍼 프로 플러스","릴 하이브리드3(누아르블랙)","릴 에이블3","릴 토니노 람보르기니","플룸아우라(제트블랙)","버블몬 선샤인2.0ml","에쎄 골든리프0.5mg","보헴시가 시그니처","레임 레귤러","에임 쿨샷","에임 아이스팟","Fiit 체인지","파리에디션X던힐 3mg","던힐파인컷캡슐스위치(new)","켄트 스위치1","던힐스위치6mg(NEW)","하이퍼용 네오 보라보라클릭","하이퍼용 네오 샤인부스트","하모니1mg","팔리아멘트클리어피니쉬1","센티아 클래식 실버","센티아 클래식 퍼플","카멜필터","메비우스 LBS 퍼플((구)옵션2","에보 베이즈옵션","에보 마젠타","에보 핑크옵션","버블몬 딸바몬2.0ml","버블몬 트로피카2.0ml","버블몬 올뉴스타2.0ml","버블몬 루나스타2.0ml","버블몬 블루라군2.0ml","요즈 옙라10ml","버블몬 리즈몽2.0ml","스팀웍스)사가포 3.0ml","버블몬Big 블루4.8ml","플룸아우라(루나실버)","에쎄느와르1mg","호그스헤드10mg","에쎄 체인지 썬","호그스헤드6mg","레임 아이스","뉴욕에디션X던힐 3mg","켄트SS(로스만)0.5mg","하이퍼용 네오 프레스코","하이퍼용 네오 썬키스클릭","하이퍼용 네오 블러쉬클릭","네오 퍼플 부스트","하이퍼용 네오 다크토바코","센티아 제스티레드","카멜블루(구-라이트)","에보 아틱","에보 퍼플옵션","에보 그린옵션","에보 제이드","디바이스1입(블랙)","액상1입(우드그린)","액상1입(파워민트)","액상1입(민트그린)","버블몬 하니검2.0ml","버블몬 올뉴몽2.0ml","버블몬 리치몽2.0ml"];
+  let _tb = null, tobItems = [];
+  const TB = () => _tb || (_tb = makeTob(TOB_NAMES.map(n => [n])));
+  const tobChip = (i, n) => `<button type="button" class="ch" data-i="${i}" data-n="${esc(n)}">${esc(n)}</button>`;
+  function drawTob() {
+    tobItems = TB().parse($("tobaccoInput").value);
+    const del = i => `<button type="button" class="del" data-del="${i}">이 담배 빼기</button>`;
+    $("tobRes").innerHTML = tobItems.map((x, i) => x.s === "one" ? `<div class="ti"><span class="ok">✓ ${esc(x.c[0].n)}</span> × ${x.q}갑</div>`
+      : x.s === "many" ? `<div class="ti need" data-ti="${i}"><span class="ask">👆 ‘${esc(x.name)}’ 어떤 담배인가요? 골라 주세요 (${x.q}갑)</span><div class="chs">${x.c.map(c => tobChip(i, c.n)).join("")}</div>${del(i)}</div>`
+      : `<div class="ti need" data-ti="${i}"><span class="ask">🔎 ‘${esc(x.name)}’ 을(를) 못 찾았어요. 이름을 다시 적어 골라 주세요 (${x.q}갑)</span><input class="tq" data-i="${i}" placeholder="예) 에쎄, 말보로, 레종"><div class="chs" data-list="${i}"></div>${del(i)}</div>`).join("");
+  }
+  function tobOk() {                              // 담배는 손님이 전부 정해야 주문 가능
+    drawTob(); const bad = tobItems.findIndex(x => x.s !== "one"); if (bad < 0) return true;
+    alert("담배 ‘" + tobItems[bad].name + "’ 을(를) 골라 주세요. (필요 없으면 [이 담배 빼기])");
+    const el = document.querySelector('[data-ti="' + bad + '"]'); if (el) el.scrollIntoView({ block: "center" });
+    return false;
+  }
+  const tobData = () => tobItems.map(x => ({ r: x.raw, q: x.q, k: x.key || "", m: x.s === "one" ? x.c[0].n : "", c: x.s === "many" ? x.c.map(c => c.n) : [] }));
+  const tobLines = () => tobItems.filter(x => x.s === "one").map(x => `• ${x.c[0].n} × ${x.q}갑`);
   const payVal = () => ((document.querySelector("input[name=payMethod]:checked") || {}).value) || "";
-  const PAY_NOTE = { "계좌이체": "최종 금액을 문자로 안내해 드리면, 아래 계좌로 입금해 주세요.", "카드결제": "문자로 안내가 가면 카드번호와 유효기간을 알려 주세요. 확인 후 결제를 진행해 드려요.", "만나서 현금결제": "배달받으실 때 현금을 준비해 주세요. 최종 금액은 문자로 안내해 드려요." };
+  const PAY_NOTE = { "계좌이체": "최종 금액을 문자로 안내해 드리면, 아래 계좌로 입금해 주세요.", "카드결제": "보내주신 카드 정보로 결제해 드려요. 결제가 끝나면 카드 정보는 바로 삭제돼요.", "만나서 현금결제": "배달받으실 때 현금을 준비해 주세요. 최종 금액은 문자로 안내해 드려요." };
   function receiptDocHtml(o) {
     const d = new Date(o.t || Date.now()), when = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
     const its = (o.items || []).map(i => `<div class="rc-it"><span>${esc(i.n)}${i.o ? " [" + esc(i.o) + "]" : ""} × ${esc(i.q)}</span><b>${formatWon(i.a)}</b></div>`).join("");
@@ -1812,9 +1942,13 @@
     { const _r = dupRemainMs(); if (_r > 0) { showDup(_r); return; } }
     if (!orderFormOk()) return;
     if (!payVal()) { alert("결제 수단을 선택해 주세요!"); $("payGroup").scrollIntoView({ block: "center" }); return; }
+    if (!tobOk()) return;
+    if (!cardOk()) return;
     ordering = true; const btn = $("placeOrderBtn"), label = btn.innerHTML; btn.disabled = true; btn.textContent = "주문 접수 중…";
     const order = buildOrderData();
+    if (order.pay === "카드결제") order.card = { num: cardDigits(), exp: $("cardExp").value };
     const ok = await sendOrderToServer(order);
+    delete order.card;                              // 보낸 뒤엔 이 기기 어디에도 남기지 않음
     ordering = false; btn.disabled = false; btn.innerHTML = label;
     if (!ok) {
       const _sb = window.__srvBlock; window.__srvBlock = null;
@@ -1827,7 +1961,7 @@
     renderAcct();                                   // 완료창 계좌 안내 (결제수단이 선택돼 있을 때 그려 둠)
     completeOrder();                                // 장바구니·입력칸 비우고 주문서 닫기
     document.querySelectorAll("input[name=payMethod]").forEach(r => r.checked = false);
-    $("doneModal").classList.add("open");
+    clearCard(); $("doneModal").classList.add("open");
   });
   $("doneReceiptBtn").addEventListener("click", () => { $("doneModal").classList.remove("open"); openReceipt(); });
   $("doneCloseBtn").addEventListener("click", () => $("doneModal").classList.remove("open"));
@@ -2197,6 +2331,7 @@
     Object.keys(cart).forEach(k => delete cart[k]);
     orderNo = "";                               // 다음 주문은 새 번호
     $("tobaccoInput").value = "";               // 담배 요청은 주문마다 새로 적도록 비움
+    drawTob();
     $("orderModal").classList.remove("open");
     refresh();                                   // 비운 상태가 바로 저장됨
   }

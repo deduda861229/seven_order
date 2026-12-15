@@ -95,6 +95,22 @@
   #receipt .zh .zp { font-size:23px; font-weight:900; line-height:1.15; word-break:keep-all; }
   #receipt .zl { border-top:2px dashed #000; margin:3mm 0; }
   #receipt .fin { display:flex; justify-content:space-between; font-size:18px; font-weight:800; margin-top:3px; }
+  .paybtn { font-size:13.5px !important; font-weight:800; padding:6px 10px !important; border-radius:99px !important; }
+  .paybtn.bank { background:#e8f0ff !important; border-color:#9db7f5 !important; color:#1d4ed8 !important; }
+  .paybtn.card { background:#e6f6ef !important; border-color:#8fd3b4 !important; color:#047857 !important; }
+  .paybtn.cash { display:inline-block; background:#fff6e0; border:1px solid #f1d58a; color:#8a6100; cursor:default; }
+  .paybtn.nocard { opacity:.55; }
+  .tobl { font-size:13px; margin-top:4px; line-height:1.7; }
+  .pm-back { position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:center; justify-content:center; z-index:50; padding:16px; }
+  .pm-back.open { display:flex; }
+  .pm { background:#fff; border-radius:16px; width:100%; max-width:380px; padding:20px; box-shadow:0 10px 40px rgba(0,0,0,.25); max-height:86vh; overflow:auto; }
+  .pm h3 { margin:0 0 12px; font-size:17px; }
+  .pm .lb { font-size:12.5px; color:var(--sub); margin-top:10px; }
+  .pm .bg { font-size:22px; font-weight:800; margin-top:2px; word-break:keep-all; }
+  .pm .cn { font-size:23px; font-weight:800; letter-spacing:1px; white-space:nowrap; font-variant-numeric:tabular-nums; font-family:ui-monospace,Consolas,monospace; }
+  .pm .nt { font-size:12.5px; color:#7a4b00; background:#fff4d6; border-radius:10px; padding:8px 10px; margin-top:12px; line-height:1.5; }
+  .pm .cls { width:100%; margin-top:14px; }
+  @media print { .pm-back { display:none !important; } }
 </style>
 </head>
 <body>
@@ -163,6 +179,7 @@
 </main>
 
 <div id="receipt"></div>
+<div class="pm-back" id="payModal"><div class="pm" id="payBody"></div></div>
 
 <script>
 (function () {
@@ -226,6 +243,95 @@
   }
 
   // ----- 80mm 영수증 만들기 -----
+  // ===== 담배: 가격표·학습은 서버가 PIN 확인 후 보내 줌 (손님 페이지엔 가격 없음) =====
+  // 담배 이름 찾기 (손님 페이지·접수 화면 공용) — T: [[이름,가격]] 또는 [[이름]], LEARN: {손님말: 상품이름}
+  function makeTob(T,LEARN){
+    LEARN=LEARN||{};
+    // ① 상표 별명·오타  ② 색·뜻이 같은 말
+    const AL=[[/^(s|에스|에세|애쎄|애세|엣세)(?=[가-힣a-z0-9]|$)/,"에쎄"],[/esse|에세|애쎄|애세/g,"에쎄"],[/marlboro|말보루|말버러|말보르|말버로|말보/g,"말보로"],[/말보로로/g,"말보로"],
+      [/mevius|매비우스|메비유스|메비/g,"메비우스"],[/메비우스우스/g,"메비우스"],[/dunhill|덴힐|던힐|던일/g,"던힐"],[/raison|레죵|래종|래죵/g,"레종"],[/^this|디쓰/g,"디스"],[/디플/g,"디스플러스"],
+      [/parliament|팔리아먼트|팔라멘트|팔리아멘|팔리/g,"팔리아멘트"],[/팔리아멘트아멘트|팔리아멘트트/g,"팔리아멘트"],[/bohem|보햄/g,"보헴"],[/보헴(?!시가)/g,"보헴시가"],[/camel|캐멀|캐멜/g,"카멜"],[/kent|캔트/g,"켄트"],
+      [/virginia|버지니아슬림|버지니어/g,"버지니아"],[/cloud9|cloudnine|클라우드9|클나/g,"클라우드나인"],[/davidoff|다비도프|다비도/g,"다비도프"],[/terea|테레아|테리어/g,"테리아"],
+      [/iqos|아이코스|아코스/g,"아이코스"],[/^lil|^릴/g,"릴"],[/fiit|핏/g,"fiit"],[/miix|mix/g,"믹스"],[/evo/g,"에보"],[/sentia/g,"센티아"],[/season/g,"시즌"],[/aim/g,"에임"],[/neo/g,"네오"],
+      [/빨강|빨간|빨|red/g,"레드"],[/파랑|파란|blue/g,"블루"],[/하양|하얀|흰|white/g,"화이트"],[/검정|검은|black|블렉/g,"블랙"],[/gold/g,"골드"],[/silver|은색/g,"실버"],
+      [/보라|purple/g,"퍼플"],[/초록|녹색|green/g,"그린"],[/노랑|노란|yellow|옐로(?!우)/g,"옐로우"],[/멘톨|박하|menthol|맨솔/g,"멘솔"],[/ice/g,"아이스"],[/frost/g,"프로스트"],
+      [/prime|프라임/g,"프라임"],[/special/g,"스페셜"],[/슈퍼|super/g,"수퍼"],[/슬림/g,"슬림"],
+      [/(mm|미리|밀리|미리그램|밀리그램|미리그람)/g,"mg"],[/체이지|채인지|체인즈|채인즈|change/g,"체인지"]];
+    const base=s=>String(s).normalize("NFKC").toLowerCase().replace(/\+/g,"플러스").replace(/\((new|곽|팩|set|클래식)\)|\(구[^)]*\)?|\(\(구\)[^)]*$/gi,"").replace(/[^0-9a-z가-힣.]/g,"");
+    const nz=s=>{let x=base(s);AL.forEach(([r,v])=>{x=x.replace(r,v)});return x};
+    // ③ 한/영 키 실수: "dpTp cpdlswl" → "에쎄 체인지"
+    const KM={q:"ㅂ",w:"ㅈ",e:"ㄷ",r:"ㄱ",t:"ㅅ",y:"ㅛ",u:"ㅕ",i:"ㅑ",o:"ㅐ",p:"ㅔ",a:"ㅁ",s:"ㄴ",d:"ㅇ",f:"ㄹ",g:"ㅎ",h:"ㅗ",j:"ㅓ",k:"ㅏ",l:"ㅣ",z:"ㅋ",x:"ㅌ",c:"ㅊ",v:"ㅍ",b:"ㅠ",n:"ㅜ",m:"ㅡ",Q:"ㅃ",W:"ㅉ",E:"ㄸ",R:"ㄲ",T:"ㅆ",O:"ㅒ",P:"ㅖ"};
+    const CH="ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ",JU="ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ",JO=["","ㄱ","ㄲ","ㄳ","ㄴ","ㄵ","ㄶ","ㄷ","ㄹ","ㄺ","ㄻ","ㄼ","ㄽ","ㄾ","ㄿ","ㅀ","ㅁ","ㅂ","ㅄ","ㅅ","ㅆ","ㅇ","ㅈ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
+    const VC={"ㅗㅏ":"ㅘ","ㅗㅐ":"ㅙ","ㅗㅣ":"ㅚ","ㅜㅓ":"ㅝ","ㅜㅔ":"ㅞ","ㅜㅣ":"ㅟ","ㅡㅣ":"ㅢ"},FC={"ㄱㅅ":"ㄳ","ㄴㅈ":"ㄵ","ㄴㅎ":"ㄶ","ㄹㄱ":"ㄺ","ㄹㅁ":"ㄻ","ㄹㅂ":"ㄼ","ㄹㅅ":"ㄽ","ㄹㅌ":"ㄾ","ㄹㅍ":"ㄿ","ㄹㅎ":"ㅀ","ㅂㅅ":"ㅄ"};
+    const isV=c=>!!c&&JU.includes(c),isJ=c=>!!c&&JO.indexOf(c)>0;
+    function en2ko(s){
+      const a=[...s].map(c=>KM[c]||KM[c.toLowerCase()]||c);let o="",i=0;
+      while(i<a.length){const c=a[i];
+        if(CH.includes(c)&&isV(a[i+1])){let v=a[i+1],j=i+2;if(VC[v+a[j]]){v=VC[v+a[j]];j++}
+          let jo="";if(isJ(a[j])&&!isV(a[j+1])){const cc=FC[a[j]+a[j+1]];if(cc&&!isV(a[j+2])){jo=cc;j+=2}else{jo=a[j];j++}}
+          o+=String.fromCharCode(0xAC00+(CH.indexOf(c)*21+JU.indexOf(v))*28+JO.indexOf(jo));i=j}
+        else{o+=c;i++}}
+      return o;
+    }
+    const J=s=>[...s].map(c=>{const k=c.charCodeAt(0)-0xAC00;if(k<0||k>11171)return c;return String.fromCharCode(0x1100+Math.floor(k/588),0x1161+Math.floor(k%588/28))+(k%28?String.fromCharCode(0x11A7+k%28):"")}).join("");
+    const bi=x=>{const a=new Set();for(let i=0;i<x.length-1;i++)a.add(x.slice(i,i+2));if(x.length<2)a.add(x);return a};
+    const dice=(a,b)=>{const A=bi(a),B=bi(b);let c=0;A.forEach(x=>{if(B.has(x))c++});return 2*c/(A.size+B.size)};
+    const NT=T.map(([n,p])=>{const k=nz(n);return{n,p,k,j:J(k)}});
+    function look1(q){
+      if(!q)return{s:"none",c:[],v:0};
+      const ex=NT.filter(t=>t.k===q);if(ex.length===1)return{s:"one",c:ex,v:9};
+      if(LEARN[q]){const L=NT.find(t=>t.n===LEARN[q]);if(L)return{s:"one",c:[L],v:9,learned:1};}   // ④ 사장님이 골라 준 기억
+      const qj=J(q);
+      const c=NT.map(t=>({...t,v:dice(qj,t.j)+(t.k.includes(q)?0.5:0)})).filter(t=>t.v>=0.45).sort((a,b)=>b.v-a.v);
+      if(!c.length)return{s:"none",c:[],v:0};
+      const g=c.filter(t=>t.v>=c[0].v-0.12).slice(0,4);
+      if(g.length===1&&c[0].v>=1.2)return{s:"one",c:g,v:c[0].v};      // 확실할 때만 자동 확정
+      return{s:"many",c:(g.length>1?g:c.slice(0,3)),v:c[0].v};          // 후보 여러 개 · 오타 의심 → 고르기
+    }
+    function look(name){
+      const q=nz(name),r=look1(q);r.key=q;
+      if(/[a-z]{3}/i.test(name)&&!/[가-힣]/.test(name)){              // 영어로만 적었으면 한/영 실수도 확인
+        const q2=nz(en2ko(name)),r2=look1(q2);if(r2.v>r.v){r2.key=q;return r2}
+      }
+      return r;
+    }
+    const KN={"한":1,"하나":1,"두":2,"둘":2,"세":3,"셋":3,"네":4,"넷":4,"다섯":5,"여섯":6,"일곱":7,"여덟":8,"아홉":9,"열":10};
+    function parse(txt){
+      return String(txt||"").split(/[,\n/·]|그리고|하고\s/).map(x=>x.trim()).filter(Boolean).map(raw=>{
+        let q=1,name=raw,m;
+        if((m=raw.match(/\s*(\d+|한|하나|두|둘|세|셋|네|넷|다섯|여섯|일곱|여덟|아홉|열)\s*(갑|개|보루)\s*$/))){
+          q=(KN[m[1]]||+m[1])*(m[2]==="보루"?10:1);name=raw.slice(0,m.index);
+        }else if((m=raw.match(/(?:\s+|[x×*]\s*)(\d+)\s*$/i))){q=+m[1];name=raw.slice(0,m.index)}   // 띄어 쓴 숫자 = 갑
+        else if((m=raw.match(/\s*(보루)\s*$/))){q=10;name=raw.slice(0,m.index)}
+        name=name.trim();return{raw,name,q:Math.min(99,Math.max(1,q)),...look(name)};
+      });
+    }
+    return{parse,look,nz,en2ko};
+  }
+  let TOBP = null, TOBL = {}, _tbm = null;
+  function setTob(t) {
+    if (!t || !Array.isArray(t.p)) return;
+    TOBP = {}; t.p.forEach(([n, p]) => { TOBP[n] = Number(p) || 0; });
+    TOBL = {}; _tbm = makeTob(t.p, TOBL);
+  }
+  function tobOf(o) {                                 // 담배 줄 · 수량 · 금액 (고르지 않은 건 open)
+    let its = Array.isArray(o.tob) && o.tob.length ? o.tob : null;
+    if (!its && o.tobacco) its = _tbm ? _tbm.parse(o.tobacco).map(x => ({ r: x.raw, q: x.q, k: x.key || "", m: x.s === "one" ? x.c[0].n : "", c: x.s === "many" ? x.c.map(c => c.n) : [] })) : [{ r: o.tobacco, q: 0, k: "", m: "", c: [] }];
+    if (!its) return null;
+    let qty = 0, sum = 0, open = 0;
+    const L = its.map((t, i) => {
+      const n = t.m || TOBL[t.k] || "", p = n && TOBP && TOBP[n] != null ? TOBP[n] : null, q = Number(t.q) || 0;
+      qty += q; if (p != null) sum += p * q; else open++;
+      return { ...t, i, n, p, a: p != null ? p * q : null };
+    });
+    return { L, qty, sum, open };
+  }
+  const payKind = o => /카드/.test(o.pay || "") ? "card" : /계좌/.test(o.pay || "") ? "bank" : /현금/.test(o.pay || "") ? "cash" : "";
+  function grandOf(o) {                               // 최종(담배 포함) · 담배 금액 · 확인 필요 수
+    const t = tobOf(o), ts = t ? t.sum : 0;
+    return { t, ts, open: t ? t.open : 0, fin: o.final == null ? null : Number(o.final) + ts, sum: Number(o.sum || 0) + ts };
+  }
+
   function receiptHtml(r) {
     const o = r.order, d = new Date(o.t || Date.now());
     const when = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
@@ -233,13 +339,18 @@
     const items = (o.items || []).map(i => `
       <div class="it"><span class="bx">☐</span><span class="nm">${esc(i.n)}${i.o ? " [" + esc(i.o) + "]" : ""}</span><span class="qt">×${esc(i.q)}</span></div>
       <div class="amt">${won(i.u)} × ${esc(i.q)} = ${won(i.a)}${i.d ? " (할인적용)" : ""}</div>`).join("");
-    const qtyTotal = (o.items || []).reduce((a, i) => a + (Number(i.q) || 0), 0);   // 총수량 (포스기 총 수량과 대조용)
+    const G = grandOf(o), T = G.t;
+    const qtyTotal = (o.items || []).reduce((a, i) => a + (Number(i.q) || 0), 0) + (T ? T.qty : 0);   // 총수량 (담배 포함, 포스기 총 수량과 대조용)
     const qtyLine = qtyTotal > 0 ? `<div class="qtyl"><span>총수량</span><span>${qtyTotal}개</span></div>` : "";
     const req = o.req ? `<div class="tb">★ 요청사항<br><span class="ul">${esc(o.req)}</span></div>` : "";
-    const tob = o.tobacco ? `<div class="tb">★ 담배 요청 (최소주문 미포함)<br><span class="ul">${esc(o.tobacco)}</span><br><span class="sm">※ 재고·금액 확인 후 안내</span></div>` : "";
+    const tob = T ? `<div class="tb">★ 담배 (최소주문 미포함)</div>` + T.L.map(x => `
+      <div class="it"><span class="bx">☐</span><span class="nm">${esc(x.n || x.r)}${x.n ? "" : " ❓"}</span><span class="qt">×${esc(x.q)}</span></div>
+      <div class="amt">${x.p != null ? won(x.p) + " × " + esc(x.q) + " = " + won(x.a) : "금액 확인 (손님 글: " + esc(x.r) + ")"}</div>`).join("") : "";
+    const cardInfo = payKind(o) === "card" && r.card && r.card.num ? `<div class="tb">💳 카드결제<br>번호 ${esc(String(r.card.num).replace(/(\d{4})(?=\d)/g, "$1 "))}<br>유효기간 ${esc(r.card.exp)}</div>` : "";
+    const payLine = o.pay ? `<div class="tt"><span>결제</span><span>${esc(o.pay)}</span></div>` : "";
     const feeLine = o.fee === null || o.fee === undefined
       ? `<div class="tt"><span>배달비</span><span>별도 안내</span></div><div class="fin"><span>상품합계</span><span>${won(o.sum)}</span></div><div class="sm">※ 물품 확인 후 배달비 포함 금액 안내</div>`
-      : `<div class="tt"><span>배달비${o.pension ? " (" + esc(o.pension) + ")" : ""}</span><span>${o.fee ? won(o.fee) : "무료"}</span></div><div class="fin"><span>최종금액</span><span>${won(o.final)}</span></div>${o.tobacco ? '<div class="sm">(담배 제외 금액)</div>' : ""}`;
+      : `<div class="tt"><span>배달비${o.pension ? " (" + esc(o.pension) + ")" : ""}</span><span>${o.fee ? won(o.fee) : "무료"}</span></div>${T ? `<div class="tt"><span>담배</span><span>${won(G.ts)}</span></div>` : ""}<div class="fin"><span>최종금액</span><span>${won(G.fin)}</span></div>${G.open ? `<div class="sm">※ 담배 ${G.open}건 금액 확인 필요 (위 금액에 미포함)</div>` : ""}`;
     return zoneHeaderHtml(o) + `
       <div class="c ttl">${esc(shopName)}</div>
       <div class="c sm">${when}</div>
@@ -254,10 +365,12 @@
       ${qtyLine}
       ${tob}
       ${req}
+      ${cardInfo}
       <div class="hr"></div>
       <div class="tt"><span>상품합계</span><span>${won(o.sum)}</span></div>
       ${o.disc > 0 ? `<div class="tt"><span>교차할인</span><span>-${won(o.disc)}</span></div>` : ""}
       ${feeLine}
+      ${payLine}
       <div class="hr"></div>
       <div class="c sm">담기 ☐　　계산안내 ☐　　배달 ☐</div>`;
   }
@@ -270,11 +383,13 @@
     const dow = "일월화수목금토"[d.getDay()];
     const when = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} (${dow}) ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
     const n0 = n => Number(n || 0).toLocaleString("ko-KR");
-    const total = Number(o.sum || 0);   // 배달비 제외, 상품 합계만
+    const T = tobOf(o), tobRows = T ? T.L.filter(x => x.p != null) : [];
+    const total = Number(o.sum || 0) + tobRows.reduce((a, x) => a + x.a, 0);   // 배달비 제외, 상품(+담배) 합계
     const tax = Math.round(total / 1.1), vat = total - tax;
     const rows = (o.items || []).map(i => `
       <div>${esc(i.n)}${i.o ? " [" + esc(i.o) + "]" : ""}</div>
-      <div class="cl"><span class="bc">${esc(i.b || "")}</span><span>${esc(i.q)}</span><span>${n0(i.a)}</span></div>`).join("");
+      <div class="cl"><span class="bc">${esc(i.b || "")}</span><span>${esc(i.q)}</span><span>${n0(i.a)}</span></div>`).join("")
+      + tobRows.map(x => `<div>${esc(x.n)}</div><div class="cl"><span class="bc"></span><span>${esc(x.q)}</span><span>${n0(x.a)}</span></div>`).join("");
     return `<div class="cr">
       ${zoneHeaderHtml(o)}
       <div class="hd">${esc(SHOP_INFO.name)}</div>
@@ -370,6 +485,7 @@
       pending = (d.pending || []).filter(x => !printed.has(x.id));
       recent = (d.recent || []).slice().reverse();
       requested = d.requested || [];
+      if (d.tob) setTob(d.tob);
       if (role === "laptop") requested.forEach(r => { const k = r.id + "|" + r.printedAt; if (!doneReq.has(k)) { doneReq.add(k); enqueue({ ...r, reqKey: k }); } });   // 폰에서 요청한 주문은 바로 출력
       if (role === "laptop" && autoPrint) pending.forEach(r => {   // 새 주문 자동 출력 (최근 30분 안에 들어온 것만)
         if (autoTried.has(r.id) || queue.some(x => x.id === r.id)) return;
@@ -401,10 +517,37 @@
     const act = mode === "prog" ? `<button class="fin" data-id="${esc(r.id)}" data-act="finish">✅ 완료</button> ` : mode === "done" && !skipped(r) ? `<button data-id="${esc(r.id)}" data-act="undo">↩ 진행 중으로</button> ` : "";
     const btns = mode === "req" ? "" : `${act}<button class="${mode === "new" ? "main" : ""}" data-id="${esc(r.id)}" data-new="${mode === "new" ? 1 : 0}">${label}</button>${mode === "new" ? ` <button data-id="${esc(r.id)}" data-skip="1">숨기기</button>` : ""}`;
     return `<div class="ord ${mode === "prog" ? "prog" : mode === "done" ? "fin" : "new"}"><div class="top"><span><b class="no">${esc(o.no || String(r.id).slice(-4).toUpperCase())}</b> <b class="place">${esc(o.place)}</b> <span class="meta">${hm} · ${esc(o.phone)}</span></span>
-      <span>${tag} ${btns}</span></div>
-      <ul>${lines}</ul>${o.tobacco ? `<div class="meta u">🚬 담배: ${esc(o.tobacco)}</div>` : ""}${o.req ? `<div class="meta u">📝 요청: ${esc(o.req)}</div>` : ""}
-      <div class="meta">상품 ${won(o.sum)}${o.final != null ? " · 최종 " + won(o.final) : " · 배달비 별도"}</div>${contactHtml(r)}</div>`;
+      <span>${payBtn(r)} ${tag} ${btns}</span></div>
+      <ul>${lines}</ul>${tobLine(r)}${o.req ? `<div class="meta u">📝 요청: ${esc(o.req)}</div>` : ""}
+      <div class="meta">${(() => { const G = grandOf(o); return "상품 " + won(o.sum) + (G.t ? " · 담배 " + won(G.ts) : "") + (G.fin != null ? " · 최종 " + won(G.fin) : " · 배달비 별도") + (G.open ? " (담배 " + G.open + "건 금액 확인)" : ""); })()}</div>${contactHtml(r)}</div>`;
   }
+  function payBtn(r) {
+    const k = payKind(r.order), id = esc(r.id);
+    if (k === "bank") return `<button class="paybtn bank" data-id="${id}" data-pay="1">🏦 계좌이체</button>`;
+    if (k === "card") return `<button class="paybtn card${r.card && r.card.num ? "" : " nocard"}" data-id="${id}" data-pay="1">💳 카드결제</button>`;
+    if (k === "cash") return `<span class="paybtn cash">💵 현금결제</span>`;
+    return "";
+  }
+  function tobLine(r) {
+    const T = tobOf(r.order); if (!T) return "";
+    return `<div class="tobl">🚬 ${T.L.map(x => x.n ? esc(x.n) + " ×" + esc(x.q) : "‘" + esc(x.r) + "’ ×" + esc(x.q)).join(", ")}</div>`;
+  }
+  // ----- 결제 확인 창 · 담배 고르기 창 -----
+  const amountOf = o => { const G = grandOf(o); return G.fin != null ? won(G.fin) + (G.open ? " + 담배 " + G.open + "건 확인" : "") : won(G.sum) + " + 배달비"; };
+  function openPay(r) {
+    const o = r.order, k = payKind(o);
+    let h = "";
+    if (k === "bank") h = `<h3>🏦 계좌이체 확인</h3><div class="lb">펜션</div><div class="bg">${esc(o.pension || o.place)}</div><div class="lb">최종 금액</div><div class="bg">${amountOf(o)}</div>`;
+    else if (r.card && r.card.num) h = `<h3>💳 카드결제</h3><div class="lb">카드번호</div><div class="cn">${esc(String(r.card.num).replace(/(\d{4})(?=\d)/g, "$1 "))}</div><div class="lb">유효기간</div><div class="cn">${esc(r.card.exp)}</div><div class="lb">결제할 금액</div><div class="bg">${amountOf(o)}</div><div class="nt">결제 후 [✅ 완료]를 누르면 카드 정보가 바로 지워져요. (안 눌러도 6시간 뒤·밤 12시에 자동 삭제)</div>`;
+    else h = `<h3>💳 카드결제</h3><div class="nt">카드 정보가 없어요. 완료 처리됐거나 6시간이 지나 삭제됐어요.</div><div class="lb">결제할 금액</div><div class="bg">${amountOf(o)}</div>`;
+    showPm(h);
+  }
+  function showPm(h) { $("payBody").innerHTML = h + '<button class="cls" data-close="1">닫기</button>'; $("payModal").classList.add("open"); }
+  function closePm() { $("payModal").classList.remove("open"); $("payBody").innerHTML = ""; }   // 닫으면 카드번호도 화면에서 지움
+  $("payModal").addEventListener("click", async e => {
+    if (e.target.id === "payModal" || e.target.closest("[data-close]")) { closePm(); return; }
+  });
+
   // ----- 손님 연락: 전화 / 문자 / 우리 폰(MacroDroid)으로 주문 내용 문자 -----
   const GL = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ""; localStorage.setItem(k, v); } catch (e) {} return ""; };   // 두 가게 같이 쓰는 값
   const HOOKS = [["정현석", "smsHook1"], ["김진경", "smsHook2"]];
@@ -418,12 +561,15 @@
     const o = r.order, no = o.no || String(r.id).slice(-4).toUpperCase();
     const L = ["[" + shopName + "] 주문 확인", "주문번호 " + no, "배달장소: " + (o.place || ""), ""];
     (o.items || []).forEach(i => L.push("- " + i.n + (i.o ? " [" + i.o + "]" : "") + " x" + i.q + " " + won(i.a)));
-    if (o.tobacco) L.push("", "담배: " + o.tobacco + " (재고·금액 확인 후 안내)");
+    const G = grandOf(o);
+    if (G.t) G.t.L.forEach(x => L.push("- 담배 " + (x.n || x.r) + " x" + x.q + " " + (x.p != null ? won(x.a) : "(금액 확인)")));
     if (o.req) L.push("", "요청사항: " + o.req);
     L.push("", "상품합계 " + won(o.sum));
+    if (G.t) L.push("담배 " + won(G.ts) + (G.open ? " (확인 " + G.open + "건 제외)" : ""));
     if (o.disc > 0) L.push("교차할인 -" + won(o.disc));
     if (o.fee === null || o.fee === undefined) L.push("배달비 별도 안내");
-    else L.push("배달비 " + (o.fee ? won(o.fee) : "무료"), "최종금액 " + won(o.final) + (o.tobacco ? " (담배 제외)" : ""));
+    else L.push("배달비 " + (o.fee ? won(o.fee) : "무료"), "최종금액 " + won(G.fin));
+    if (o.pay) L.push("결제: " + o.pay);
     L.push("", "주문 감사합니다!");
     return L.join("\n");
   }
@@ -453,6 +599,11 @@
   }
   document.addEventListener("click", e => {
     const b = e.target.closest("button[data-id]"); if (!b) return;
+    if (b.dataset.pay) {
+      const r = pending.concat(recent, requested).find(x => x.id === b.dataset.id); if (!r) return;
+      openPay(r);
+      return;
+    }
     if (b.dataset.sms) { const r = pending.concat(recent, requested).find(x => x.id === b.dataset.id); if (r) sendViaPhone(r, Number(b.dataset.sms)); return; }
     const id = b.dataset.id, r = pending.concat(recent).find(x => x.id === id); if (!r) return;
     if (b.dataset.act) { setDone([id], b.dataset.act === "finish"); return; }
@@ -462,7 +613,7 @@
   });
 
   async function setDone(ids, finish) {              // 배달 완료 표시 (폰·노트북 어디서 눌러도 같이 바뀜)
-    recent.forEach(r => { if (ids.includes(r.id)) r.doneAt = finish ? "표시중" : ""; }); render();
+    recent.forEach(r => { if (ids.includes(r.id)) { r.doneAt = finish ? "표시중" : ""; if (finish) r.card = null; } }); render();   // 완료 = 카드 정보 삭제
     try { await post({ action: "done", pin: PIN, ids, undo: !finish }); poll(); }
     catch (e) {
       alert(/형식/.test(e.message || "") ? "서버(Code.gs)를 새 버전으로 업데이트해야 완료 표시가 저장돼요. (설치 안내의 '새 버전 배포' 참고)" : "완료 처리에 실패했어요: " + (e.message || e));
@@ -482,7 +633,7 @@
   }
   const SAMPLE = { id: "TEST", test: true, order: { no: "K482", t: Date.now(), place: "○○펜션 201호", pension: "○○펜션", zone: "백둔리", dir: "◀", phone: "010-1234-5678",
     items: [{ n: "테스트 상품 A (이름이 길어도 줄바꿈 확인용)", o: "옵션", q: 2, u: 3500, a: 7000, d: 0 }, { n: "테스트 상품 B", o: "", q: 1, u: 15000, a: 15000, d: 1 }],
-    tobacco: "에쎄 체인지 1갑", req: "문 앞에 놓고 벨 눌러 주세요", sum: 22000, disc: 500, fee: 3000, final: 25000 } };
+    tobacco: "에쎄 체인지 1갑, 말보로 레드 2", tob: [{ r: "에쎄 체인지 1갑", q: 1, k: "에쎄체인지", m: "에쎄체인지1mg", c: [] }, { r: "말보로 레드 2", q: 2, k: "말보로레드", m: "말보로레드BOX", c: [] }], pay: "카드결제", req: "문 앞에 놓고 벨 눌러 주세요", sum: 22000, disc: 500, fee: 3000, final: 25000 } };
   function testPrint() { queue.push({ ...SAMPLE, order: { ...SAMPLE.order, t: Date.now() } }); runQueue(); }
 
   function start() {
