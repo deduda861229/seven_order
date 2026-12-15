@@ -34,6 +34,8 @@
   .ord .acts { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; padding-top:8px; border-top:1px dashed var(--line); }
   .ord .acts a, .ord .acts button { font-size:13px; padding:6px 10px; border-radius:8px; border:1px solid var(--line); background:#fff; color:var(--ink); text-decoration:none; }
   .ord .acts .me { background:#fff8e6; border-color:#e9d9a8; }
+  .ord .acts .ln2 { display:flex; gap:6px; width:100%; }
+  .ord .acts .ln2 > * { flex:1 1 0; min-width:0; text-align:center; white-space:nowrap; }
   .tag { display:inline-block; font-size:11.5px; padding:2px 8px; border-radius:99px; background:#fde7e5; color:var(--red); font-weight:700; }
   .tag.wait { background:#fff3cd; color:#8a6100; }
   .tag.ok { background:#e3f5ea; color:var(--brand); }
@@ -409,8 +411,8 @@
   const telOf = o => String(o.phone || "").replace(/[^\d+]/g, "");
   function contactHtml(r) {
     const t = telOf(r.order); if (t.length < 9) return "";
-    return `<div class="acts"><a href="tel:${t}">📞 손님에게 전화</a><a href="sms:${t}">💬 손님에게 문자</a>` +
-      HOOKS.map(([n], i) => `<button class="me" data-id="${esc(r.id)}" data-sms="${i}">📩 ${n}으로 주문내용 문자</button>`).join("") + "</div>";
+    return `<div class="acts"><div class="ln2"><a href="tel:${t}">📞 손님에게 전화</a><a href="sms:${t}">💬 손님에게 문자</a></div><div class="ln2">` +
+      HOOKS.map(([n], i) => `<button class="me" data-id="${esc(r.id)}" data-sms="${i}">📩 ${n.slice(1)} 주문문자</button>`).join("") + "</div></div>";
   }
   function orderText(r) {
     const o = r.order, no = o.no || String(r.id).slice(-4).toUpperCase();
