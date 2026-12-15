@@ -860,7 +860,7 @@
 
     <div class="field-group">
       <label for="tobaccoInput">🚬 담배가 필요하신가요? (선택)</label>
-      <textarea id="tobaccoInput" rows="2" placeholder="필요하실 때만 적어주세요. 예) 에쎄 체인지 1갑, 말보로 레드 2갑"></textarea>
+      <textarea id="tobaccoInput" rows="2" placeholder="필요하실 때만 적어주세요. 예) 에쎄 체인지 1갑, 말보로 레드 2갑 (여러 개는 쉼표로)"></textarea>
       <div class="tob-res" id="tobRes"></div>
       <p class="field-help">🪪 술·담배는 수령 시 신분증을 확인해요. (미성년자 판매 불가)</p>
     </div>
@@ -1888,8 +1888,12 @@
       return r;
     }
     const KN={"한":1,"하나":1,"두":2,"둘":2,"세":3,"셋":3,"네":4,"넷":4,"다섯":5,"여섯":6,"일곱":7,"여덟":8,"아홉":9,"열":10};
+    // 쉼표 없이 "에쎄수 던힐"처럼 적어도 상표 이름이 바뀌는 곳에서 나눔
+    const BR=["에쎄","던힐","말보로","레종","메비우스","디스","팔리아멘트","보헴","더원","심플","한라산","시즌","클라우드나인","다비도프","켄트","버지니아","카멜","테리아","센티아","에보","에임","믹스","나우","fiit","뷰즈","버블몬","아이코스","하이퍼","플룸","호그스헤드","하모니","엣지","레임","스팀웍스","요즈","크리스탈","볼드","레딜제로","스모키","라일락"];
+    const brandOf=t=>{const k=nz(t);return BR.find(b=>k.startsWith(b))||null};
+    function splitBrands(seg){const out=[];let cur=[],cb=null;seg.split(/\s+/).forEach(t=>{const b=brandOf(t);if(b&&cb&&b!==cb){out.push(cur.join(" "));cur=[];cb=null}cur.push(t);if(b&&!cb)cb=b});if(cur.length)out.push(cur.join(" "));return out}
     function parse(txt){
-      return String(txt||"").split(/[,\n/·]|그리고|하고\s/).map(x=>x.trim()).filter(Boolean).map(raw=>{
+      return String(txt||"").split(/[,\n/·]|그리고|하고\s/).map(x=>x.trim()).filter(Boolean).flatMap(splitBrands).map(raw=>{
         let q=1,name=raw,m;
         if((m=raw.match(/\s*(\d+|한|하나|두|둘|세|셋|네|넷|다섯|여섯|일곱|여덟|아홉|열)\s*(갑|개|보루)\s*$/))){
           q=(KN[m[1]]||+m[1])*(m[2]==="보루"?10:1);name=raw.slice(0,m.index);
