@@ -757,6 +757,10 @@
   .ci-go{border-radius:14px;padding:14px;letter-spacing:-.01em;box-shadow:0 10px 22px -12px rgba(0,128,97,.7)}
   .ci-go:disabled{background:#ebe5d9;color:#6b665c;box-shadow:none}
   .ci-note{color:var(--subtext);text-align:center}
+  /* ===== v11: 맨 위 안내문 ===== */
+  .notice-bar.tobacco{background:#f6efe2;color:#5e4413;border-top:1px solid #ece2cc;font-size:11.5px;line-height:1.5;padding:7px 14px}
+  .notice-bar.tobacco strong{color:#3f2d0b;font-weight:700}
+  .notice-bar.tobacco .tmin{font-variant-numeric:tabular-nums}
   /* ===== v10: 카테고리 목록 (숲속 아침) ===== */
   .category-content{border:1px solid var(--border);border-top:0;background:var(--bg);padding:6px 8px 10px;border-radius:0 0 14px 14px;animation:categoryOpen .3s cubic-bezier(.16,1,.3,1)}
   .subcategory-list{gap:8px}
@@ -1435,7 +1439,7 @@
   const SITUATIONS = [
     { key: "forgot", label: "깜빡한 물건", sub: "칫솔, 충전기, 생리대 등", items: ["1박2일 칫솔치약세트", "2080 칫솔", "2080 치약 125g", "C타입 분리형충전기", "8핀 분리형충전기 (아이폰)", "5핀 일체형충전기", "좋은느낌 슬림 날개", "좋은느낌 울트라 오버나이트 4P", "탬폰 10입", "리뉴 렌즈세척액 60ml 세트", "도루코 일회용면도기", "센카 퍼펙트휩 클렌징폼", "기본머리끈 (검정 5입)", "세면타올", "여성 스니커즈 양말 (흰색)", "남성 트렁크팬티", "깨끗한나라 물티슈 캡형 70매", "에이스밴드S (일반형)", "모기기피제 (분사형)", "삼선 슬리퍼 (230~280)"] },
     { key: "drink", label: "BBQ · 술", sub: "술, 얼음, 쌈장 등", items: ["소주 360ml[병]", "카스 500ml [캔]", "양념듬뿍 쌈장", "종이접시 230mm (10입)", "종이컵 (30입)", "나무젓가락 (10입)", "코카콜라 1.5L", "칠성사이다 1.5L[페트]", "순수얼음 3KG", "컵얼음 [그란데]", "맥주 피쳐 1.6L[페트]", "소주 640ml[페트]", "자연참숯", "호일 싼 생고구마", "기가마시멜로우 4입", "추억의 쫀디기", "위생호일", "생와사비", "맛김치 400g", "키친타올 1P"] },
-    { key: "snack", label: "2차 안주", sub: "아이스크림, 마른안주 등", items: ["투게더", "우노 피자", "옥수수콘치즈 255g", "하리보 젤리", "컵라면", "봉지라면", "허니버터 오징어 52g", "왕커다란 쥐포 2마리 95g", "질러육포 30g", "먹태구이채 35g", "숏다리 20g", "새우깡, 매운새우깡 90g", "포카칩", "허니버터칩 120g", "더커진 국물떡볶이 300g", "고래사어묵탕", "비비고 왕교자 315g", "멕시카나 닭강정", "하겐다즈 작은컵/스틱", "구구크러스터"] }
+    { key: "snack", label: "2차 안주", sub: "아이스크림, 마른안주 등", items: ["투게더", "우노 피자", "옥수수콘치즈 255g", "하리보 젤리", "컵라면", "봉지라면", "스틱바", "왕커다란 쥐포 2마리 95g", "질러육포 30g", "먹태구이채 35g", "숏다리 20g", "새우깡, 매운새우깡 90g", "포카칩", "콘/빵류", "더커진 국물떡볶이 300g", "고래사어묵탕", "쭈쭈바/얼음", "멕시카나 닭강정", "하겐다즈 작은컵/스틱", "구구크러스터"] }
   ];
   // 최근 30일 주문 수량 순으로 정렬 (서버가 SETTINGS.sales30 = {상품이름: 수량} 을 보내 주면 자동 적용, 없으면 위 순서 그대로)
   const sitOrder = items => { const s = (SETTINGS && SETTINGS.sales30) || null; if (!s) return items; return items.map((n, i) => [n, i]).sort((a, b) => ((s[b[0]] || 0) - (s[a[0]] || 0)) || (a[1] - b[1])).map(x => x[0]); };
