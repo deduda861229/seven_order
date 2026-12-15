@@ -806,6 +806,9 @@
   .sub-pics img{width:26px;height:26px;border-radius:8px;background:#fff;object-fit:contain;border:1.5px solid #fff;box-shadow:0 0 0 1px var(--border);margin-left:-10px}
   .sub-pics img:first-child{margin-left:0}
   @media (max-width:390px){.sub-pics img{width:22px;height:22px;margin-left:-9px}}
+  /* ===== v14: 추천 TOP20 상품 사진 ===== */
+  .sit-thumb{width:52px;height:52px;flex:0 0 auto;border-radius:10px;background:#fff;object-fit:contain;border:1px solid var(--border)}
+  @media (max-width:390px){.sit-thumb{width:44px;height:44px;border-radius:8px}}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 </head>
@@ -1458,7 +1461,7 @@
       const ctrl = p.soldOut ? `<span class="soldout-tag">품절</span>`
         : hasOpt ? `<button class="opt-btn ${n ? "on" : ""}" data-act="opt" data-id="${p.id}">${n ? n + "개 선택됨" : "맛 선택"}</button>`
         : `<div class="qty-box"><button class="qty-btn" data-act="minus" data-id="${p.id}">-</button><span class="qty-num">${n}</span><button class="qty-btn plus" data-act="plus" data-id="${p.id}">+</button></div>`;
-      return `<div class="sit-row"><span class="sit-rank">${String(i + 1).padStart(2, "0")}</span><div class="sit-info"><div class="sit-name">${esc(p.name)}</div><div class="sit-price">${formatWon(p.price)}</div></div>${ctrl}</div>`;
+      return `<div class="sit-row"><span class="sit-rank">${String(i + 1).padStart(2, "0")}</span><img class="sit-thumb" src="img/${encodeURIComponent(p.id)}.jpg?v=1" alt="" loading="lazy" decoding="async" onerror="this.remove()"><div class="sit-info"><div class="sit-name">${esc(p.name)}</div><div class="sit-price">${formatWon(p.price)}</div></div>${ctrl}</div>`;
     }).join("");
     $("productList").innerHTML = `<div class="sit">
       <div class="sit-title">상황별 AI 추천품목</div>
