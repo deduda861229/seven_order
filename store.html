@@ -12,6 +12,8 @@
   header h1 { font-size:18px; margin:0; flex:1; min-width:180px; }
   .stat { font-size:13px; padding:4px 10px; border-radius:99px; background:rgba(255,255,255,.2); }
   .stat.bad { background:var(--red); }
+  .bizbtn { border:2px solid #fff; color:#fff; font-weight:800; cursor:pointer; font-family:inherit; }
+  .bizbtn.closed { background:#c62828; }
   main { max-width:900px; margin:0 auto; padding:14px; }
   .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:12px; }
   label { display:block; font-size:13px; color:var(--sub); margin:8px 0 4px; }
@@ -119,6 +121,7 @@
   <span class="stat" id="roleTag"></span>
   <span class="stat" id="stConn">대기 중</span>
   <span class="stat" id="stCount">새 주문 0건</span>
+  <button type="button" class="stat bizbtn" id="btnBiz" hidden></button>
 </header>
 
 <main>
@@ -506,6 +509,23 @@
     } catch (e) { if (e && e.name === "AbortError") throw new Error("서버 응답이 늦어요"); throw e; }
     finally { if (to) clearTimeout(to); }
   }
+  // ----- 임시 마감 버튼 (가게마다 따로 · 다음 날 오전 10시에 자동으로 다시 영업) -----
+  let bizClosed = false;
+  function setBiz_(until) {
+    const b = $("btnBiz"); if (until === undefined) { b.hidden = true; return; }   // 서버가 아직 옛 버전이면 숨김
+    bizClosed = !!until; b.hidden = false; b.classList.toggle("closed", bizClosed);
+    b.textContent = bizClosed ? "🔒 임시 마감 중 · 다시 영업" : "● 영업 중 · 임시 마감";
+  }
+  async function toggleBiz_() {
+    const name = shopName || "가게";
+    if (!bizClosed && !confirm(name + "을(를) 임시 마감할까요?\n손님 페이지에 마감 안내가 뜨고 새 주문을 받지 않아요.\n(이미 들어온 주문은 그대로예요 · 내일 오전 10시에 자동으로 다시 영업)")) return;
+    if (bizClosed && !confirm(name + "을(를) 다시 영업할까요?\n손님 페이지 마감 안내가 1분 안에 사라져요.")) return;
+    const b = $("btnBiz"); b.disabled = true;
+    try { const d = await post({ action: "setClosed", pin: PIN, closed: !bizClosed }); setBiz_(d.closedUntil); $("msg").textContent = bizClosed ? "🔒 임시 마감했어요. 내일 오전 10시에 자동으로 다시 영업해요." : "● 다시 영업을 시작했어요."; }
+    catch (e) { alert("바꾸지 못했어요: " + (e.message || e)); }
+    finally { b.disabled = false; }
+  }
+  $("btnBiz").addEventListener("click", toggleBiz_);
   async function poll() {
     if (!running) return;
     if (polling && Date.now() - pollStart > 30000) polling = false;   // 이전 확인이 30초 넘게 멈춰 있으면 풀고 다시 확인
@@ -517,6 +537,7 @@
       recent = (d.recent || []).slice().reverse();
       requested = d.requested || [];
       if (d.tob) setTob(d.tob);
+      setBiz_(d.closedUntil);
       if (role === "laptop") requested.forEach(r => { const k = r.id + "|" + r.printedAt; if (!doneReq.has(k)) { doneReq.add(k); enqueue({ ...r, reqKey: k }); } });   // 폰에서 요청한 주문은 바로 출력
       if (role === "laptop" && autoPrint) pending.forEach(r => {   // 새 주문 자동 출력 (최근 30분 안에 들어온 것만)
         if (autoTried.has(r.id) || queue.some(x => x.id === r.id)) return;
