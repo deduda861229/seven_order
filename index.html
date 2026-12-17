@@ -1993,7 +1993,8 @@
   var BIZ_OPEN_H = 10, BIZ_CLOSE_H = 23, DUP_MS = 10 * 60 * 1000, DUP_KEY = "sev_lastOrderAt";
   function kstHour() { return Math.floor((Date.now() / 3600000 + 9) % 24); }
   var MANUAL_CLOSED = false;   // 접수 화면에서 [임시 마감] 눌렀는지 (서버에서 1분마다 확인)
-  function isClosedNow() { var h = kstHour(); return h < BIZ_OPEN_H || h >= BIZ_CLOSE_H || MANUAL_CLOSED; }
+  var EARLY_OPEN = false;   // 영업시간 밖이라도 접수 화면에서 [영업 시작]을 눌렀으면 열어요 (서버에서 1분마다 확인)
+  function isClosedNow() { if (MANUAL_CLOSED) return true; if (EARLY_OPEN) return false; var h = kstHour(); return h < BIZ_OPEN_H || h >= BIZ_CLOSE_H; }
   function dupRemainMs() { try { var t = +localStorage.getItem(DUP_KEY) || 0; return Math.max(0, t + DUP_MS - Date.now()); } catch (e) { return 0; } }
   function markOrdered(t) { try { localStorage.setItem(DUP_KEY, String(t || Date.now())); } catch (e) {} }
   function showDup(ms) {
@@ -2020,7 +2021,7 @@
     document.getElementById("closedBrowse").addEventListener("click", function () { m.remove(); });
   }
   async function checkClosed_() {
-    if (API_URL) { try { var r = await fetch(API_URL + (API_URL.indexOf("?") >= 0 ? "&" : "?") + "q=status", { cache: "no-store" }); var j = await r.json(); MANUAL_CLOSED = !!j.closed; } catch (e) {} }
+    if (API_URL) { try { var r = await fetch(API_URL + (API_URL.indexOf("?") >= 0 ? "&" : "?") + "q=status", { cache: "no-store" }); var j = await r.json(); MANUAL_CLOSED = !!j.closed; EARLY_OPEN = j.open === true; } catch (e) {} }
     try { updateBottomBar(); } catch (e) {}
     showClosedModal_();
   }
