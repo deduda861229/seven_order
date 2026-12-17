@@ -113,6 +113,10 @@
   .pm .cn { font-size:23px; font-weight:800; letter-spacing:1px; white-space:nowrap; font-variant-numeric:tabular-nums; font-family:ui-monospace,Consolas,monospace; }
   .pm .nt { font-size:12.5px; color:#7a4b00; background:#fff4d6; border-radius:10px; padding:8px 10px; margin-top:12px; line-height:1.5; }
   .pm .cls { width:100%; margin-top:14px; }
+  .pm input, .pm select { width:100%; font-size:16px; padding:8px 10px; margin-top:4px; box-sizing:border-box; border:1px solid #ccc; border-radius:8px; }
+  .newpen { margin-top:6px; font-size:13.5px; font-weight:800; color:#c62828; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .newpen button { font-size:13px; padding:4px 10px; }
+  .newpen.ok { color:#2e7d32; }
   @media print { .pm-back { display:none !important; } }
 </style>
 </head>
@@ -123,6 +127,7 @@
   <span class="stat" id="stConn">대기 중</span>
   <span class="stat" id="stCount">새 주문 0건</span>
   <button type="button" class="stat bizbtn" id="btnBiz" hidden></button>
+  <button type="button" class="stat bizbtn" id="btnFeeImg" hidden>🖼 배달비 이미지</button>
 </header>
 
 <main>
@@ -520,6 +525,7 @@
   // ----- 임시 마감 버튼 (가게마다 따로 · 다음 날 오전 10시에 자동으로 다시 영업) -----
   let bizClosed = false;
   function setBiz_(until) {
+    $("btnFeeImg").hidden = false;
     const b = $("btnBiz"); if (until === undefined) { b.hidden = true; return; }   // 서버가 아직 옛 버전이면 숨김
     bizClosed = !!until; b.hidden = false; b.classList.toggle("closed", bizClosed);
     b.textContent = bizClosed ? "🔒 임시 마감 중 · 다시 영업" : "● 영업 중 · 임시 마감";
@@ -579,7 +585,7 @@
     return `<div class="ord ${mode === "prog" ? "prog" : mode === "done" ? "fin" : "new"}"><div class="top"><span><b class="no">${esc(o.no || String(r.id).slice(-4).toUpperCase())}</b> <b class="place">${esc(o.place)}</b> <span class="meta">${hm} · ${esc(o.phone)}</span></span>
       <span>${payBtn(r)} ${tag} ${btns}</span></div>
       <ul>${lines}</ul>${tobLine(r)}${o.req ? `<div class="meta u">📝 요청: ${esc(o.req)}</div>` : ""}
-      <div class="meta">${(() => { const G = grandOf(o); return "상품 " + won(o.sum) + (G.t ? " · 담배 " + won(G.ts) : "") + (G.fin != null ? " · 최종 " + won(G.fin) : " · 배달비 별도") + (G.open ? " (담배 " + G.open + "건 금액 확인)" : ""); })()}</div>${contactHtml(r)}</div>`;
+      <div class="meta">${(() => { const G = grandOf(o); return "상품 " + won(o.sum) + (G.t ? " · 담배 " + won(G.ts) : "") + (G.fin != null ? " · 최종 " + won(G.fin) : " · 배달비 별도") + (G.open ? " (담배 " + G.open + "건 금액 확인)" : ""); })()}</div>${newPenHtml(r)}${contactHtml(r)}</div>`;
   }
   function payBtn(r) {
     const k = payKind(r.order), id = esc(r.id);
@@ -606,6 +612,127 @@
   function closePm() { $("payModal").classList.remove("open"); $("payBody").innerHTML = ""; }   // 닫으면 카드번호도 화면에서 지움
   $("payModal").addEventListener("click", async e => {
     if (e.target.id === "payModal" || e.target.closest("[data-close]")) { closePm(); return; }
+  });
+
+  // ----- 목록에 없는 펜션 주문 → [펜션 목록에 추가] (두 가게 같이) · 카톡 채널용 배달비 안내 이미지 -----
+  const PEN_ZONES = ["제령리", "꽃넘이", "백둔리", "도대리", "멱골", "화악리", "이곡리", "근거리"];
+  const OTHER = SHOP === "bingsu"
+    ? { k: "", name: "편의점", url: "https://script.google.com/macros/s/AKfycby6f9wjEIYCb0Yryvnl8RH35pfaL2OZN-baLx9BXe1GERF769ojMHtHDReGJE9tpNGi/exec" }
+    : { k: "bingsu", name: "과빙당", url: "https://script.google.com/macros/s/AKfycbz5Knyo9311zEX6lof6k9MgcPJvvq5yVlmQJ3jvLsmSnFSjs2QYd2TwQkTVxzTuizarHQ/exec" };
+  const otherLS = k => { try { return localStorage.getItem(OTHER.k ? k + "_" + OTHER.k : k) || ""; } catch (e) { return ""; } };
+  const penDone = () => { try { return JSON.parse(localStorage.getItem("penAddedIds") || "[]"); } catch (e) { return []; } };
+  const isNewPen = o => !o.pension && !!o.place && !/^\(/.test(o.place);
+  function newPenHtml(r) {
+    if (!isNewPen(r.order)) return "";
+    if (penDone().includes(r.id)) return '<div class="newpen ok">✔ 펜션 목록에 추가했어요</div>';
+    return `<div class="newpen">🏨 목록에 없는 펜션이에요 <button type="button" data-penadd="${esc(r.id)}">펜션 목록에 추가</button></div>`;
+  }
+  const guessPen = t => { const s = String(t || "").trim(); return s.replace(/\s+\S*\d\S*$/, "").replace(/\s*[A-Za-z]?-?\d+\s*호?$/, "").trim() || s; };
+  let SET_ = null;   // 이 가게 서버 설정(펜션·지역) — 이미지 만들 때 새로 받아요
+  async function loadSet_() { const r = await fetch(URL_, { cache: "no-store" }); const j = await r.json(); SET_ = j.settings || {}; return SET_; }
+  function openPenAdd(r) {
+    const zs = (SET_ && SET_.zones && SET_.zones.length ? SET_.zones.map(z => z.r) : PEN_ZONES);
+    showPm(`<h3>🏨 펜션 목록에 추가</h3><div class="lb">손님이 적은 곳</div><div style="font-weight:700;font-size:16px">${esc(r.order.place)}</div>
+      <div class="lb">펜션 이름 (손님 화면에 이대로 나와요)</div><input id="pnN" maxlength="40" value="${esc(guessPen(r.order.place))}">
+      <div class="lb">배달비 (원, 무료면 0)</div><input id="pnF" inputmode="numeric" placeholder="예: 5000">
+      <div class="lb">지역 (주문서 맨 위 방향 표시)</div><select id="pnZ"><option value="">선택 안 함</option>${zs.map(z => `<option>${esc(z)}</option>`).join("")}</select>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:14px;font-size:14.5px;font-weight:700"><input type="checkbox" id="pnBoth" checked style="width:auto;margin:0"> ${OTHER.name}에도 같이 저장</label>
+      <button type="button" class="main" id="pnSave" data-pnid="${esc(r.id)}" style="width:100%;margin-top:14px">저장</button>`);
+    if (!SET_) loadSet_().then(S => { const sel = $("pnZ"); if (sel && S.zones && S.zones.length) sel.innerHTML = '<option value="">선택 안 함</option>' + S.zones.map(z => `<option>${esc(z.r)}</option>`).join(""); }).catch(() => {});
+  }
+  async function savePen(id) {
+    const n = $("pnN").value.replace(/\s+/g, " ").trim(), fs = $("pnF").value.replace(/[^\d]/g, ""), z = $("pnZ").value, both = $("pnBoth").checked;
+    if (!n) { alert("펜션 이름을 적어 주세요."); return; }
+    if (!fs) { alert("배달비를 적어 주세요. (무료면 0)"); return; }
+    const f = Number(fs);
+    if (f > 0 && f < 100) { alert("배달비는 원 단위로 적어 주세요. (예: 5000)"); return; }
+    if (!confirm(n + " · 배달비 " + (f ? won(f) : "무료") + (z ? " · " + z : "") + "\n" + (both ? "두 가게 모두" : "이 가게에만") + " 저장할까요?")) return;
+    const btn = $("pnSave"); btn.disabled = true; btn.textContent = "저장 중…";
+    const out = [];
+    try { await post({ action: "setPension", pin: PIN, n, f, z }); out.push("✔ 이 가게에 저장했어요"); }
+    catch (e) {
+      alert(/형식/.test(e.message || "") ? "서버(Code.gs)를 새 버전으로 업데이트해야 펜션을 추가할 수 있어요." : "저장하지 못했어요: " + (e.message || e));
+      btn.disabled = false; btn.textContent = "저장"; return;
+    }
+    if (both) {
+      try {
+        const res = await fetch(otherLS("sevenStoreUrl") || OTHER.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "setPension", pin: otherLS("sevenStorePin") || PIN, n, f, z }) });
+        const d = await res.json(); if (!d.ok) throw new Error(d.error || "서버 오류");
+        out.push("✔ " + OTHER.name + "에도 저장했어요");
+      } catch (e) { out.push("⚠ " + OTHER.name + " 저장 실패 (" + esc(e.message || e) + ") → " + OTHER.name + " 접수화면에서 한 번 더 추가해 주세요"); }
+    }
+    try { localStorage.setItem("penAddedIds", JSON.stringify(penDone().concat(id).slice(-60))); } catch (e) {}
+    SET_ = null; render();
+    showPm(`<h3>✔ 펜션을 추가했어요</h3><div style="line-height:1.8;font-size:15px">${out.join("<br>")}</div>
+      <div class="nt">이제 손님 주문 화면 펜션 목록에 나와요. 이 주문의 배달비는 손님에게 따로 알려 주세요.</div>
+      <button type="button" class="main" id="pnImg" style="width:100%;margin-top:14px">🖼 배달비 안내 이미지 만들기</button>`);
+  }
+  const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ", CHO_BASE = { "ㄲ": "ㄱ", "ㄸ": "ㄷ", "ㅃ": "ㅂ", "ㅆ": "ㅅ", "ㅉ": "ㅈ" };
+  const choOf = t => { const c = String(t).trim().charCodeAt(0) - 0xAC00; if (c < 0 || c > 11171) return "ㄱ"; const k = CHO[Math.floor(c / 588)]; return CHO_BASE[k] || k; };
+  function drawFeeImage_(list) {
+    list = list.slice().sort((a, b) => String(a.n).localeCompare(String(b.n), "ko"));
+    const cells = []; let g = "";
+    list.forEach(p => { const k = choOf(p.n); if (k !== g) { cells.push({ bar: k }); g = k; } cells.push(p); });
+    const per = Math.ceil((cells.length + 2) / 3), cols = [[], [], []]; let ci = 0;
+    cells.forEach(c => {
+      if (ci < 2 && (cols[ci].length >= per || (c.bar && cols[ci].length === per - 1))) ci++;
+      cols[ci].push(c);
+    });
+    const S = 2, W = 800, TOP = 54, HR = 30, RH = 21, CW = 264, NW = 184, X0 = 4;
+    const H = TOP + HR + Math.max(per, cols[2].length) * RH + 6;
+    const cv = document.createElement("canvas"); cv.width = W * S; cv.height = H * S;
+    const x = cv.getContext("2d"); x.scale(S, S);
+    const F = (w, px) => w + " " + px + "px 'Malgun Gothic','맑은 고딕','Apple SD Gothic Neo','Noto Sans KR',sans-serif";
+    x.fillStyle = "#2f6b1f"; x.fillRect(0, 0, W, H);
+    x.fillStyle = "#fff"; x.font = F(800, 24); x.textAlign = "center"; x.textBaseline = "middle";
+    x.fillText("가평군 북면 펜션·캠핑장 배달비 안내 (가나다순)", W / 2, TOP / 2 + 2);
+    const rows = Math.max(per, cols[2].length);
+    cols.forEach((col, i) => {
+      const cx = X0 + i * CW + (i ? 1 : 0), y0 = TOP;
+      const cell = (y, h, w, xx) => { x.strokeStyle = "#333"; x.lineWidth = 1; x.strokeRect(xx + .5, y + .5, w, h); };
+      x.fillStyle = "#fff"; x.fillRect(cx, y0, CW - 2, HR + rows * RH);
+      x.fillStyle = "#3a8a2c"; x.font = F(800, 15); x.textAlign = "center";
+      x.fillText("숙  소  명", cx + NW / 2, y0 + HR / 2 + 1); x.fillText("배달비", cx + NW + (CW - 2 - NW) / 2, y0 + HR / 2 + 1);
+      cell(y0, HR, NW, cx); cell(y0, HR, CW - 2 - NW, cx + NW);
+      for (let r = 0; r < rows; r++) {
+        const y = y0 + HR + r * RH, c = col[r];
+        if (c && c.bar) {
+          x.fillStyle = "#8fc35a"; x.fillRect(cx, y, CW - 2, RH); x.fillStyle = "#fff"; x.font = F(800, 12); x.textAlign = "center";
+          x.fillText(c.bar, cx + (CW - 2) / 2, y + RH / 2 + 1); x.strokeStyle = "#333"; x.strokeRect(cx + .5, y + .5, CW - 2, RH); continue;
+        }
+        cell(y, RH, NW, cx); cell(y, RH, CW - 2 - NW, cx + NW);
+        if (!c) continue;
+        x.fillStyle = "#111"; x.textAlign = "left"; let fz = 13.5; x.font = F(700, fz);
+        while (x.measureText(c.n).width > NW - 18 && fz > 9) { fz -= .5; x.font = F(700, fz); }
+        x.fillText(c.n, cx + 12, y + RH / 2 + 1);
+        x.textAlign = "right"; x.font = F(800, 13.5);
+        x.fillText(c.f == null ? "문의" : Number(c.f) ? Number(c.f).toLocaleString("ko-KR") + "원" : "무료", cx + CW - 10, y + RH / 2 + 1);
+      }
+    });
+    return cv;
+  }
+  let FEE_IMG = null;
+  async function feeImage_() {
+    let list;
+    try { list = ((await loadSet_()).pensions || []).filter(p => p && p.n); }
+    catch (e) { alert("펜션 목록을 불러오지 못했어요: " + (e.message || e)); return; }
+    if (!list.length) { alert("저장된 펜션 목록이 없어요."); return; }
+    FEE_IMG = drawFeeImage_(list);
+    showPm(`<h3>🖼 배달비 안내 이미지 (${list.length}곳)</h3><img src="${FEE_IMG.toDataURL("image/png")}" style="width:100%;border-radius:6px" alt="배달비 안내">
+      <div class="nt">[이미지 저장]을 누르면 파일로 저장돼요. 폰에서는 그림을 길게 눌러 저장해도 돼요. 저장한 이미지를 카톡 채널에 올려 주세요.</div>
+      <button type="button" class="main" id="pnDl" style="width:100%;margin-top:14px">⬇ 이미지 저장</button>`);
+  }
+  function dlFeeImage_() {
+    if (!FEE_IMG) return;
+    const d = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10).replace(/-/g, "");
+    FEE_IMG.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "배달비안내_" + d + ".png"; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 5000); }, "image/png");
+  }
+  document.addEventListener("click", e => {
+    const a = e.target.closest("[data-penadd]");
+    if (a) { const r = pending.concat(recent, requested).find(x => x.id === a.dataset.penadd); if (r) openPenAdd(r); return; }
+    const sv = e.target.closest("#pnSave"); if (sv) { savePen(sv.dataset.pnid); return; }
+    if (e.target.closest("#pnImg") || e.target.closest("#btnFeeImg")) { feeImage_(); return; }
+    if (e.target.closest("#pnDl")) dlFeeImage_();
   });
 
   // ----- 손님 연락: 전화 / 문자 / 우리 폰(MacroDroid)으로 주문 내용 문자 -----
