@@ -376,6 +376,37 @@
   }
 
 
+  // ----- 과빙당 손님 영수증 (카드번호·승인 정보 없음 — 진짜 카드 승인 영수증은 단말기에서) : 가게 정보는 여기서 바꿔요 -----
+  const BS_INFO = { name: "과빙당", owner: "정현석", biz: "151-50-01054", tel: "01051985141", addr: "경기 가평군 북면 화악산로11번길 12 103호" };
+  function bingsuReceiptHtml(r) {
+    const o = r.order, d = new Date(o.t || Date.now()), p2 = n => String(n).padStart(2, "0");
+    const when = String(d.getFullYear()).slice(2) + "/" + p2(d.getMonth() + 1) + "/" + p2(d.getDate()) + " " + p2(d.getHours()) + ":" + p2(d.getMinutes()) + ":" + p2(d.getSeconds());
+    const n0 = n => Number(n || 0).toLocaleString("ko-KR");
+    const no = o.no || String(r.id).slice(-4).toUpperCase();
+    const rows = (o.items || []).map(i => `<div>${esc(i.n)}${i.o ? " [" + esc(i.o) + "]" : ""}</div><div class="cl"><span class="bc"></span><span>${esc(i.q)}</span><span>${n0(i.a)}</span></div>`).join("");
+    const fin = o.final == null ? Number(o.sum || 0) : Number(o.final);
+    return `<div class="cr">
+      ${zoneHeaderHtml(o)}
+      <div class="rw"><span>상호: ${esc(BS_INFO.name)}</span><span>대표자: ${esc(BS_INFO.owner)}</span></div>
+      <div>사업자번호: ${esc(BS_INFO.biz)}</div><div>TEL: ${esc(BS_INFO.tel)}</div>
+      <div>주소: ${esc(BS_INFO.addr)}</div>
+      <div class="ct big" style="margin-top:6px">영 수 증</div>
+      <div class="rw"><span>거래일시: ${when}</span><span>No. ${esc(no)}</span></div>
+      <div class="ln"></div>
+      <div class="cl"><span>상품명</span><span>수량</span><span>금 액</span></div>
+      <div class="ln"></div>
+      ${rows}
+      ${o.disc > 0 ? `<div class="rw"><span>할인</span><span>-${n0(o.disc)}</span></div>` : ""}
+      ${o.fee ? `<div class="rw"><span>배달비</span><span>${n0(o.fee)}</span></div>` : ""}
+      <div class="ln"></div>
+      <div class="rw big"><span>총 합 계</span><span>${n0(fin)}원</span></div>
+      <div class="rw"><span>결제</span><span>${esc(o.pay || "")}</span></div>
+      ${/카드/.test(o.pay || "") ? '<div style="font-size:11.5px">※ 카드 승인 영수증은 결제 후 별도 출력</div>' : ""}
+      <div class="ln"></div>
+      <div>감사합니다! (고객용)</div>
+    </div>`;
+  }
+
   // ----- 고객 영수증 (편의점 영수증 모양) : 가게 정보는 여기서 바꿔요 -----
   const SHOP_INFO = { name: "세븐일레븐 가평목동점#52886", owner: "김진경", biz: "6560102720", addr: "경기도 가평군 북면 화악산로11번길 12, 102호", cs: "세븐일레븐 고객센터 1577-0711", reg: "정현석" };
   function custReceiptHtml(r) {
@@ -423,8 +454,8 @@
     await sleep(150);
     window.print();                       // 크롬 --kiosk-printing 이면 인쇄창 없이 바로 출력
     await sleep(1200);
-    if (custOn()) {          // 주문서 끝난 직후 고객 영수증을 이어서 출력 (끊어서 따로 나와요)
-      $("receipt").innerHTML = custReceiptHtml(r);
+    {                        // 주문서 끝난 직후 고객 영수증을 이어서 출력 (끊어서 따로 나와요) — 편의점: 세븐 영수증 모양, 과빙당: 과빙당 영수증
+      $("receipt").innerHTML = custOn() ? custReceiptHtml(r) : bingsuReceiptHtml(r);
       await sleep(150);
       window.print();
       await sleep(1200);
