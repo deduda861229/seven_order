@@ -812,8 +812,6 @@
   .notice-bar.tobacco,.notice-bar.tobacco strong,.field-help.warn{color:#c62828}
   .notice-bar.hours-info{background:var(--tint);color:var(--primary-dark);font-size:12.5px;line-height:1.5;padding:7px 14px;border-top:1px solid #cfe7dd}
   .notice-bar.hours-info strong{font-weight:800}
-  .req-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-  .req-chip{border:1px solid var(--border);background:#fff;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:700;color:var(--primary-dark);cursor:pointer}
   .min-toast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:rgba(31,42,36,.94);color:#fff;font-size:14.5px;font-weight:700;padding:11px 16px;border-radius:12px;z-index:9999;max-width:88vw;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s}
   .min-toast.show{opacity:1}
   #openOrderBtn.is-off{background:#c5ccd3 !important;border-color:#c5ccd3 !important;color:#fff !important;box-shadow:none !important}
@@ -899,12 +897,6 @@
         </div>
         <label class="pay-opt"><input type="radio" name="payMethod" value="만나서 현금결제"><span><b>만나서 현금결제</b></span></label>
       </div>
-    </div>
-
-    <div class="field-group">
-      <label for="reqInput">요청사항 (선택)</label>
-      <textarea id="reqInput" rows="2" placeholder="예) 도착하면 전화 주세요"></textarea>
-      <div class="req-chips"><button type="button" class="req-chip" data-t="도착하면 전화 주세요">도착 시 전화</button><button type="button" class="req-chip" data-t="문 앞에 두고 문자 주세요">문 앞 + 문자</button><button type="button" class="req-chip" data-t="캠핑장 입구에서 받을게요">입구 수령</button></div>
     </div>
 
     <div class="ci-calc" id="orderSum"></div>
@@ -1759,7 +1751,6 @@
     const disc = Math.max(0, rawTotal - total);
     const tobacco = $("tobaccoInput").value.trim();
     drawTob(); if (tobacco) { lines.push("------------------------", "🚬 담배 요청 (선택 · 최소주문금액 미포함)", ...tobLines(), "※ 담배 재고·금액은 확인 후 안내 부탁드립니다."); }
-    { const rq = $("reqInput").value.trim(); if (rq) lines.push("------------------------", "📝 요청사항: " + rq.replace(/\n+/g, " / ")); }
     const fee = feeOf(total);
     lines.push("------------------------");
     if (disc > 0) lines.push(`■ 정가 합계: ${formatWon(rawTotal)}`, `■ 교차할인: -${formatWon(disc)}`);
@@ -1779,7 +1770,7 @@
     return {
       id: "o" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), no: getOrderNo(),
       t: Date.now(), place, pension: pensionSel || "", ...(pensionSel ? zoneInfo(pensionSel) : { zone: "", dir: "" }), phone: $("memoInput").value.trim(),
-      items, tobacco, tob: tobacco ? (drawTob(), tobData()) : [], pay: payVal(), req: $("reqInput").value.trim(), sum: total, disc: Math.max(0, rawTotal - total),
+      items, tobacco, tob: tobacco ? (drawTob(), tobData()) : [], pay: payVal(), sum: total, disc: Math.max(0, rawTotal - total),
       fee: fee === null ? null : fee, final: fee === null ? null : total + fee
     };
   }
@@ -1849,8 +1840,6 @@
   $("pensionInput").addEventListener("input", refreshPreview);
   $("memoInput").addEventListener("input", refreshPreview);
   $("tobaccoInput").addEventListener("input", () => { drawTob(); refreshPreview(); });
-  $("reqInput").addEventListener("input", refreshPreview);
-  document.querySelectorAll(".req-chip").forEach(b => b.addEventListener("click", () => { const x = $("reqInput"); if (x.value.includes(b.dataset.t)) return; x.value = (x.value ? x.value + "\n" : "") + b.dataset.t; x.dispatchEvent(new Event("input")); }));
   const setTobSeg = (i, v) => { $("tobaccoInput").value = tobItems.map((y, k) => k === i ? v : y.raw).filter(Boolean).join(", "); drawTob(); refreshPreview(); try { saveCart(); } catch (x) {} };
   $("tobRes").addEventListener("click", e => {
     const d = e.target.closest("[data-del]"); if (d) { setTobSeg(+d.dataset.del, ""); return; }
@@ -2363,13 +2352,13 @@
   const kstDay = () => new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10); // 한국시간 날짜 (밤 12시에 바뀜)
   let cartDay = kstDay();
   let cartReady = false, cartSig = "";
-  const cartSnapshot = () => ({ cart, pensionSel, pensionOther, pension: $("pensionInput").value, phone: $("memoInput").value, tobacco: $("tobaccoInput").value, req: $("reqInput").value });
+  const cartSnapshot = () => ({ cart, pensionSel, pensionOther, pension: $("pensionInput").value, phone: $("memoInput").value, tobacco: $("tobaccoInput").value });
   function saveCart() {
     const snap = cartSnapshot(), sig = JSON.stringify(snap);
     if (sig === cartSig) return;           // 실제로 바뀐 때만 저장 → 보관 시간은 '마지막 변경' 기준
     cartSig = sig;
     try {
-      if (!getCartSummary().cnt && !snap.pension && !snap.phone && !snap.tobacco && !snap.req && !snap.pensionSel && !snap.pensionOther) localStorage.removeItem(CART_KEY);
+      if (!getCartSummary().cnt && !snap.pension && !snap.phone && !snap.tobacco && !snap.pensionSel && !snap.pensionOther) localStorage.removeItem(CART_KEY);
       else localStorage.setItem(CART_KEY, JSON.stringify({ day: kstDay(), t: Date.now(), ...snap }));
     } catch (e) {}
   }
@@ -2382,11 +2371,11 @@
         if (!API_URL && !findP(id)) return; // 서버 미사용 시 없어진 상품은 제외 (서버 사용 시는 서버 로딩 후 정리)
         Object.entries(m || {}).forEach(([o, q]) => { q = Math.floor(toNumber(q)); if (q > 0) setQty(id, o, q); });
       });
-      pensionSel = d.pensionSel || ""; pensionOther = !!d.pensionOther; $("pensionInput").value = d.pension || ""; $("memoInput").value = d.phone || ""; $("tobaccoInput").value = d.tobacco || ""; $("reqInput").value = d.req || "";
+      pensionSel = d.pensionSel || ""; pensionOther = !!d.pensionOther; $("pensionInput").value = d.pension || ""; $("memoInput").value = d.phone || ""; $("tobaccoInput").value = d.tobacco || "";
       cartSig = JSON.stringify(cartSnapshot());
     } catch (e) {}
   }
-  ["pensionInput", "memoInput", "tobaccoInput", "reqInput"].forEach(id => $(id).addEventListener("input", saveCart));
+  ["pensionInput", "memoInput", "tobaccoInput"].forEach(id => $(id).addEventListener("input", saveCart));
 
   // ===== 주문 완료: 상품만 비우고 펜션/호수/연락처는 유지 =====
   function completeOrder() {
@@ -2395,7 +2384,6 @@
     Object.keys(cart).forEach(k => delete cart[k]);
     orderNo = "";                               // 다음 주문은 새 번호
     $("tobaccoInput").value = "";               // 담배 요청은 주문마다 새로 적도록 비움
-    $("reqInput").value = "";                   // 요청사항도 주문마다 새로 적도록 비움
     drawTob();
     $("orderModal").classList.remove("open");
     refresh();                                   // 비운 상태가 바로 저장됨
@@ -2421,7 +2409,7 @@
     cartDay = kstDay();
     Object.keys(cart).forEach(k => delete cart[k]);
     pensionSel = ""; pensionOther = false;
-    ["pensionInput", "memoInput", "tobaccoInput", "reqInput"].forEach(id => { $(id).value = ""; });
+    ["pensionInput", "memoInput", "tobaccoInput"].forEach(id => { $(id).value = ""; });
     document.querySelectorAll("input[name=payMethod]").forEach(r => r.checked = false);
     try { localStorage.removeItem(LAST_KEY); } catch (e) {}
     cartSig = "";
