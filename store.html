@@ -127,7 +127,6 @@
   <span class="stat" id="stConn">대기 중</span>
   <span class="stat" id="stCount">새 주문 0건</span>
   <button type="button" class="stat bizbtn" id="btnBiz" hidden></button>
-  <button type="button" class="stat bizbtn" id="btnFeeImg" hidden>🖼 배달비 이미지</button>
 </header>
 
 <main>
@@ -526,7 +525,6 @@
   // 마감 = 다음 날 오전 10시에 자동으로 다시 영업 · 영업시간 밖(10시 전·23시 뒤)에 [영업 시작]을 누르면 일찍 열어요 (아침엔 10시까지 이어서 평소 영업, 밤엔 1시간)
   let bizClosed = false, bizOpenNow = false;
   function setBiz_(until, open) {
-    $("btnFeeImg").hidden = false;
     const b = $("btnBiz"); if (until === undefined) { b.hidden = true; return; }   // 서버가 아직 옛 버전이면 숨김
     bizClosed = typeof open === "boolean" ? !open : !!until; bizOpenNow = !bizClosed;
     b.hidden = false; b.classList.toggle("closed", bizClosed);
@@ -743,7 +741,7 @@
     const a = e.target.closest("[data-penadd]");
     if (a) { const r = pending.concat(recent, requested).find(x => x.id === a.dataset.penadd); if (r) openPenAdd(r); return; }
     const sv = e.target.closest("#pnSave"); if (sv) { savePen(sv.dataset.pnid); return; }
-    if (e.target.closest("#pnImg") || e.target.closest("#btnFeeImg")) { feeImage_(); return; }
+    if (e.target.closest("#pnImg")) { feeImage_(); return; }
     if (e.target.closest("#pnDl")) dlFeeImage_();
   });
 
