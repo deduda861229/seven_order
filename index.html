@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>세븐 편의점 배달 주문</title>
   <style>
     :root {
@@ -307,8 +307,8 @@
       flex-shrink: 0;
     }
     .qty-btn {
-      width: 32px;
-      height: 32px;
+      width: 38px;
+      height: 38px;
       border-radius: 8px;
       border: 1px solid var(--border);
       background: #fff;
@@ -810,6 +810,13 @@
   .sit-thumb{width:52px;height:52px;flex:0 0 auto;border-radius:10px;background:#fff;object-fit:contain;border:1px solid var(--border)}
   @media (max-width:390px){.sit-thumb{width:44px;height:44px;border-radius:8px}}
   .notice-bar.tobacco,.notice-bar.tobacco strong,.field-help.warn{color:#c62828}
+  .notice-bar.hours-info{background:var(--tint);color:var(--primary-dark);font-size:12.5px;line-height:1.5;padding:7px 14px;border-top:1px solid #cfe7dd}
+  .notice-bar.hours-info strong{font-weight:800}
+  .req-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .req-chip{border:1px solid var(--border);background:#fff;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:700;color:var(--primary-dark);cursor:pointer}
+  .min-toast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:rgba(31,42,36,.94);color:#fff;font-size:14.5px;font-weight:700;padding:11px 16px;border-radius:12px;z-index:9999;max-width:88vw;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s}
+  .min-toast.show{opacity:1}
+  #openOrderBtn.is-off{background:#c5ccd3 !important;border-color:#c5ccd3 !important;color:#fff !important;box-shadow:none !important}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 </head>
@@ -822,6 +829,7 @@
       <h1>세븐일레븐 편의점 배달</h1>
     </div>
   </div>
+  <div class="notice-bar hours-info">⏰ 운영시간 <strong>10:00 ~ 23:00</strong> · 최소 주문 <span class="tmin">2만원</span> · 배달비는 펜션마다 달라요</div>
   <div class="notice-bar tobacco">
     🚬 담배는 <strong>다른 상품 주문에 추가로만</strong> 가능해요. (최소 주문금액 <span class="tmin">2만원</span> 미포함, 요청란에 적어주세요)<br>
     🪪 술·담배는 <strong>미성년자 판매 불가 · 수령 시 신분증 확인</strong>
@@ -863,7 +871,7 @@
 
     <div class="field-group">
       <label for="pensionInput" id="pensionLabel">객실 호수 / 상세 위치 (필수)</label>
-      <input type="text" id="pensionInput" placeholder="예: 201호">
+      <input type="text" id="pensionInput" placeholder="예: 201호 / 캠핑 A-12">
     </div>
 
     <div class="field-group">
@@ -891,6 +899,12 @@
         </div>
         <label class="pay-opt"><input type="radio" name="payMethod" value="만나서 현금결제"><span><b>만나서 현금결제</b></span></label>
       </div>
+    </div>
+
+    <div class="field-group">
+      <label for="reqInput">요청사항 (선택)</label>
+      <textarea id="reqInput" rows="2" placeholder="예) 도착하면 전화 주세요"></textarea>
+      <div class="req-chips"><button type="button" class="req-chip" data-t="도착하면 전화 주세요">도착 시 전화</button><button type="button" class="req-chip" data-t="문 앞에 두고 문자 주세요">문 앞 + 문자</button><button type="button" class="req-chip" data-t="캠핑장 입구에서 받을게요">입구 수령</button></div>
     </div>
 
     <div class="ci-calc" id="orderSum"></div>
@@ -1222,7 +1236,7 @@
     {"id":"p242","cat":"주류","sub":"소주 / 숙취해소","name":"상쾌환 스틱","price":3900,"note":"","options":["청사과맛","샤인머스킷맛","납작복숭아맛","망고맛"]},
     {"id":"p243","cat":"주류","sub":"소주 / 숙취해소","name":"알디콤","price":4800,"note":"","hit":true},
     {"id":"p244","cat":"주류","sub":"소주 / 숙취해소","name":"무알콜 맥주 355ml [캔]","price":2000,"note":"","options":["Zero 카스","Zero 하이트"]},
-    {"id":"p245","cat":"주류","sub":"소주 / 숙취해소","name":"소주 360ml[병]","price":1900,"note":"","options":["참이슬 후레쉬","처음처럼",{"n":"새로","a":-100},"진로","새로","참이슬 오리지널 (빨강)"]},
+    {"id":"p245","cat":"주류","sub":"소주 / 숙취해소","name":"소주 360ml[병]","price":1900,"note":"","options":["참이슬 후레쉬","처음처럼",{"n":"새로","a":-100},"진로","참이슬 오리지널 (빨강)"]},
     {"id":"p247","cat":"주류","sub":"소주 / 숙취해소","name":"새로 (오미자, 살구, 다래)","price":1900,"note":"","options":["오미자","살구","다래"]},
     {"id":"p249","cat":"주류","sub":"소주 / 숙취해소","name":"소주 640ml[페트]","price":3300,"note":"","options":["참이슬 후레쉬","처음처럼","진로","새로"]},
     {"id":"p252","cat":"주류","sub":"소주 / 숙취해소","name":"청하 300ml[병]","price":2700,"note":"","options":["청하 화인","청하 스파클링"]},
@@ -1600,7 +1614,9 @@
       : below ? `최소 주문금액까지 ${formatWon(minOrder - sum)} 남았어요${discNote}`
       : fee === null ? (pensionList().length && !pensionSel && !pensionOther ? `🛵 장바구니에서 펜션을 고르면 배달비가 계산돼요${discNote}` : (discount ? `🎉 교차할인 -${formatWon(discount)} 적용 중` : "")) : fee === 0 ? `🎉 배달비 무료${discNote} · 최종 ${formatWon(sum)}` : `배달비 ${formatWon(fee)}${discNote} · 최종 ${formatWon(sum + fee)}` + (S.freeOver ? ` · ${formatWon(S.freeOver - sum)} 더 담으면 무료!` : "");
     const _closed = isClosedNow();
-    $("openOrderBtn").disabled = _closed || cnt === 0 || !!below;
+    $("openOrderBtn").disabled = false;                       // 회색이어도 누를 수 있게 두고, 누르면 이유를 알려 줘요
+    $("openOrderBtn").classList.toggle("is-off", _closed || cnt === 0 || !!below);
+    $("openOrderBtn").dataset.why = _closed ? "" : cnt === 0 ? "먼저 상품을 담아 주세요 🛒" : below ? `최소 주문금액까지 ${formatWon(minOrder - sum)} 더 담아 주세요 🙂` : "";
     $("openOrderBtn").textContent = _closed ? (MANUAL_CLOSED ? "지금은 주문을 받지 않아요" : "영업시간이 아닙니다") : "주문서 확인 및 주문하기";
   }
   function refresh() { renderTabs(); renderProducts(); updateBottomBar(); renderPensionUI(); if (cartReady) saveCart(); }
@@ -1743,6 +1759,7 @@
     const disc = Math.max(0, rawTotal - total);
     const tobacco = $("tobaccoInput").value.trim();
     drawTob(); if (tobacco) { lines.push("------------------------", "🚬 담배 요청 (선택 · 최소주문금액 미포함)", ...tobLines(), "※ 담배 재고·금액은 확인 후 안내 부탁드립니다."); }
+    { const rq = $("reqInput").value.trim(); if (rq) lines.push("------------------------", "📝 요청사항: " + rq.replace(/\n+/g, " / ")); }
     const fee = feeOf(total);
     lines.push("------------------------");
     if (disc > 0) lines.push(`■ 정가 합계: ${formatWon(rawTotal)}`, `■ 교차할인: -${formatWon(disc)}`);
@@ -1762,7 +1779,7 @@
     return {
       id: "o" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), no: getOrderNo(),
       t: Date.now(), place, pension: pensionSel || "", ...(pensionSel ? zoneInfo(pensionSel) : { zone: "", dir: "" }), phone: $("memoInput").value.trim(),
-      items, tobacco, tob: tobacco ? (drawTob(), tobData()) : [], pay: payVal(), sum: total, disc: Math.max(0, rawTotal - total),
+      items, tobacco, tob: tobacco ? (drawTob(), tobData()) : [], pay: payVal(), req: $("reqInput").value.trim(), sum: total, disc: Math.max(0, rawTotal - total),
       fee: fee === null ? null : fee, final: fee === null ? null : total + fee
     };
   }
@@ -1826,11 +1843,14 @@
     if (sum < minimum) { alert(`최소 주문금액은 ${formatWon(minimum)}입니다. (담배 제외)\n현재 상품 금액은 ${formatWon(sum)}이며, ${formatWon(minimum - sum)}을(를) 더 담아 주세요.`); return false; }
     return true;
   }
-  $("openOrderBtn").addEventListener("click", () => { if (isClosedNow()) return; if (!meetsMinimumOrder()) return; refreshPreview(); renderAcct(); renderPensionUI(); $("orderModal").classList.add("open"); });
+  function minToast(msg) { let el = document.getElementById("minToast"); if (!el) { el = document.createElement("div"); el.id = "minToast"; el.className = "min-toast"; document.body.appendChild(el); } el.textContent = msg; el.classList.add("show"); clearTimeout(minToast.t); minToast.t = setTimeout(() => el.classList.remove("show"), 2200); }
+  $("openOrderBtn").addEventListener("click", () => { if (isClosedNow()) return; if ($("openOrderBtn").dataset.why) { minToast($("openOrderBtn").dataset.why); return; } if (!meetsMinimumOrder()) return; refreshPreview(); renderAcct(); renderPensionUI(); $("orderModal").classList.add("open"); });
   $("closeModalBtn").addEventListener("click", () => $("orderModal").classList.remove("open"));
   $("pensionInput").addEventListener("input", refreshPreview);
   $("memoInput").addEventListener("input", refreshPreview);
   $("tobaccoInput").addEventListener("input", () => { drawTob(); refreshPreview(); });
+  $("reqInput").addEventListener("input", refreshPreview);
+  document.querySelectorAll(".req-chip").forEach(b => b.addEventListener("click", () => { const x = $("reqInput"); if (x.value.includes(b.dataset.t)) return; x.value = (x.value ? x.value + "\n" : "") + b.dataset.t; x.dispatchEvent(new Event("input")); }));
   const setTobSeg = (i, v) => { $("tobaccoInput").value = tobItems.map((y, k) => k === i ? v : y.raw).filter(Boolean).join(", "); drawTob(); refreshPreview(); try { saveCart(); } catch (x) {} };
   $("tobRes").addEventListener("click", e => {
     const d = e.target.closest("[data-del]"); if (d) { setTobSeg(+d.dataset.del, ""); return; }
@@ -1846,7 +1866,7 @@
   function orderFormOk() {
     if (!meetsMinimumOrder()) return false;
     if (pensionList().length && !pensionSel && !pensionOther) { alert("배달받으실 펜션을 선택해 주세요!"); openPensionPicker(); return false; }
-    if (!$("pensionInput").value.trim()) { alert(pensionList().length && !pensionOther ? "객실 호수를 입력해 주세요! (예: 201호)" : "배달받으실 펜션명과 객실호수를 입력해 주세요!"); $("pensionInput").focus(); return false; }
+    if (!$("pensionInput").value.trim()) { alert(pensionList().length && !pensionOther ? "객실 호수를 입력해 주세요! (예: 201호 / 캠핑 A-12)" : "배달받으실 펜션명과 객실호수를 입력해 주세요!"); $("pensionInput").focus(); return false; }
     const digits = $("memoInput").value.replace(/\D/g, "");
     if (digits.length < 9) { alert("연락 가능한 연락처를 입력해 주세요! (예: 010-1234-5678)"); $("memoInput").focus(); return false; }
     return true;
@@ -2343,13 +2363,13 @@
   const kstDay = () => new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10); // 한국시간 날짜 (밤 12시에 바뀜)
   let cartDay = kstDay();
   let cartReady = false, cartSig = "";
-  const cartSnapshot = () => ({ cart, pensionSel, pensionOther, pension: $("pensionInput").value, phone: $("memoInput").value, tobacco: $("tobaccoInput").value });
+  const cartSnapshot = () => ({ cart, pensionSel, pensionOther, pension: $("pensionInput").value, phone: $("memoInput").value, tobacco: $("tobaccoInput").value, req: $("reqInput").value });
   function saveCart() {
     const snap = cartSnapshot(), sig = JSON.stringify(snap);
     if (sig === cartSig) return;           // 실제로 바뀐 때만 저장 → 보관 시간은 '마지막 변경' 기준
     cartSig = sig;
     try {
-      if (!getCartSummary().cnt && !snap.pension && !snap.phone && !snap.tobacco && !snap.pensionSel && !snap.pensionOther) localStorage.removeItem(CART_KEY);
+      if (!getCartSummary().cnt && !snap.pension && !snap.phone && !snap.tobacco && !snap.req && !snap.pensionSel && !snap.pensionOther) localStorage.removeItem(CART_KEY);
       else localStorage.setItem(CART_KEY, JSON.stringify({ day: kstDay(), t: Date.now(), ...snap }));
     } catch (e) {}
   }
@@ -2362,11 +2382,11 @@
         if (!API_URL && !findP(id)) return; // 서버 미사용 시 없어진 상품은 제외 (서버 사용 시는 서버 로딩 후 정리)
         Object.entries(m || {}).forEach(([o, q]) => { q = Math.floor(toNumber(q)); if (q > 0) setQty(id, o, q); });
       });
-      pensionSel = d.pensionSel || ""; pensionOther = !!d.pensionOther; $("pensionInput").value = d.pension || ""; $("memoInput").value = d.phone || ""; $("tobaccoInput").value = d.tobacco || "";
+      pensionSel = d.pensionSel || ""; pensionOther = !!d.pensionOther; $("pensionInput").value = d.pension || ""; $("memoInput").value = d.phone || ""; $("tobaccoInput").value = d.tobacco || ""; $("reqInput").value = d.req || "";
       cartSig = JSON.stringify(cartSnapshot());
     } catch (e) {}
   }
-  ["pensionInput", "memoInput", "tobaccoInput"].forEach(id => $(id).addEventListener("input", saveCart));
+  ["pensionInput", "memoInput", "tobaccoInput", "reqInput"].forEach(id => $(id).addEventListener("input", saveCart));
 
   // ===== 주문 완료: 상품만 비우고 펜션/호수/연락처는 유지 =====
   function completeOrder() {
@@ -2375,6 +2395,7 @@
     Object.keys(cart).forEach(k => delete cart[k]);
     orderNo = "";                               // 다음 주문은 새 번호
     $("tobaccoInput").value = "";               // 담배 요청은 주문마다 새로 적도록 비움
+    $("reqInput").value = "";                   // 요청사항도 주문마다 새로 적도록 비움
     drawTob();
     $("orderModal").classList.remove("open");
     refresh();                                   // 비운 상태가 바로 저장됨
@@ -2400,7 +2421,7 @@
     cartDay = kstDay();
     Object.keys(cart).forEach(k => delete cart[k]);
     pensionSel = ""; pensionOther = false;
-    ["pensionInput", "memoInput", "tobaccoInput"].forEach(id => { $(id).value = ""; });
+    ["pensionInput", "memoInput", "tobaccoInput", "reqInput"].forEach(id => { $(id).value = ""; });
     document.querySelectorAll("input[name=payMethod]").forEach(r => r.checked = false);
     try { localStorage.removeItem(LAST_KEY); } catch (e) {}
     cartSig = "";
@@ -2423,7 +2444,7 @@
     if (pensionSel && !pensionList().some(x => x.n === pensionSel)) pensionSel = "";
     $("pensionPickGroup").style.display = has ? "" : "none";
     $("pensionLabel").textContent = has && !pensionOther ? "객실 호수 / 상세 위치 (필수)" : "펜션명 / 객실호수 (필수)";
-    $("pensionInput").placeholder = has && !pensionOther ? "예: 201호" : "예: OO펜션 201호";
+    $("pensionInput").placeholder = has && !pensionOther ? "예: 201호 / 캠핑 A-12" : "예: OO펜션 201호 / 캠핑 A-12";
     const f = pensionList().find(x => x.n === pensionSel);
     $("pensionPickBtn").innerHTML = pensionSel ? `<b>${esc(pensionSel)}</b><span class="pk-fee">${f && f.f != null ? (f.f ? formatWon(f.f) : "무료 배달") : "배달비 확인 후 안내"}</span>`
       : pensionOther ? `<b>목록에 없음 (직접 입력)</b><span class="pk-fee">변경 ▾</span>` : `<span>펜션을 선택해 주세요</span><span class="pk-fee">선택 ▾</span>`;

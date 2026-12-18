@@ -18,6 +18,9 @@ html,body{margin:0;height:100%;background:#fff;font-family:system-ui,"Noto Sans 
 #t1{background:#2f7d4f}#t2{background:#c2410c}
 .badge{display:inline-block;min-width:22px;margin-left:6px;padding:0 7px;border-radius:99px;background:#fff;color:#111;font-size:14px;line-height:22px}
 .badge.on{background:#ffd23f}
+.badge.new{background:#ffd23f;animation:blink 1s steps(2,start) infinite}
+@keyframes blink{to{background:#ff5a4e;color:#fff}}
+@media (prefers-reduced-motion:reduce){.badge.new{animation:none;background:#ff5a4e;color:#fff}}
 .frames{flex:1;position:relative;min-height:0}
 iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
 iframe[hidden]{display:none}
@@ -38,5 +41,5 @@ T.forEach((o,i)=>o.t.addEventListener("click",()=>show(i)));
 let k=0;try{k=+localStorage.getItem("phoneTab")||0}catch(e){}
 show(k===1?1:0);
 // 탭 이름 옆에 '출력 전 주문 N건' 숫자 표시 (읽을 수 없으면 그냥 비워 둠)
-setInterval(()=>T.forEach(o=>{try{const tx=o.f.contentDocument.getElementById("stCount").textContent,m=/출력 전 주문\s*(\d+)/.exec(tx),n=/진행 중\s*(\d+)/.exec(tx);if(m){const v=+m[1]+(n?+n[1]:0);o.b.textContent=v;o.b.classList.toggle("on",v>0)}}catch(e){}}),2000);
+setInterval(()=>T.forEach(o=>{try{const tx=o.f.contentDocument.getElementById("stCount").textContent,m=/출력 전 주문\s*(\d+)/.exec(tx),n=/진행 중\s*(\d+)/.exec(tx);if(m){const nw=+m[1],pg=n?+n[1]:0;o.b.textContent="새 "+nw+" · 진행 "+pg;o.b.classList.toggle("new",nw>0);o.b.classList.toggle("on",nw===0&&pg>0)}}catch(e){}}),2000);
 </script></body></html>
