@@ -909,6 +909,32 @@
 </div>
 
 
+<!-- 연락처 확인 모달 (주문 보내기 전 · 번호 틀림 방지) -->
+<style>
+  #phoneCheckModal .modal{text-align:center;padding-top:22px}
+  .pc-ic{width:64px;height:64px;border-radius:50%;background:var(--pc-soft);display:inline-flex;align-items:center;justify-content:center}
+  .pc-t{font-size:23px;margin:12px 0 6px;font-weight:900}
+  .pc-d{font-size:15px;font-weight:700;line-height:1.55;margin:0 0 14px;color:#3a4048}
+  .pc-num{font-size:30px;font-weight:900;letter-spacing:1px;color:var(--pc-c);background:var(--pc-bg);border:2px solid var(--pc-c);border-radius:16px;padding:14px 6px;margin:0 0 6px}
+  .pc-input{width:100%;font-size:26px;font-weight:900;letter-spacing:1px;text-align:center;color:var(--pc-c);border:2px solid var(--pc-c);border-radius:16px;padding:12px 6px;margin:0 0 6px;font-family:inherit;background:#fff}
+  .pc-warn{min-height:18px;font-size:13.5px;font-weight:800;color:#d93025;margin:0 0 6px}
+  .pc-yes{background:var(--pc-b)!important;color:var(--pc-bt)!important;border:2px solid var(--pc-b)!important;margin:6px 0 0}
+  .pc-yes.pc-wait{background:#fff!important;color:var(--pc-c)!important;border-color:var(--pc-c)!important}
+  .pc-fix{margin-top:10px;color:var(--pc-c);border-color:var(--pc-c)}
+</style>
+<div class="modal-backdrop" id="phoneCheckModal" style="--pc-c:#008061;--pc-b:#008061;--pc-bt:#fff;--pc-soft:#e3f1ec;--pc-bg:#f2f8f5">
+  <div class="modal">
+    <span class="pc-ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--pc-c)" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg></span>
+    <h2 class="pc-t" id="pcTitle">연락처가 맞나요?</h2>
+    <p class="pc-d" id="pcDesc">주문 확인 문자와 배달 연락을<br>이 번호로 드려요.</p>
+    <div class="pc-num" id="pcNum"></div>
+    <input type="tel" id="pcInput" class="pc-input" inputmode="tel" autocomplete="tel" placeholder="010-1234-5678" style="display:none">
+    <p class="pc-warn" id="pcWarn"></p>
+    <button type="button" class="btn-kakao pc-yes" id="pcYes">맞아요, 주문할게요</button>
+    <button type="button" class="btn-confirm pc-fix" id="pcFix">번호 고치기</button>
+  </div>
+</div>
+
 <!-- 주문 접수 완료 모달 -->
 <div class="modal-backdrop" id="doneModal">
   <div class="modal" style="text-align:center">
@@ -1963,6 +1989,41 @@
       + `<p class="guide-text" style="margin:10px 0 0">※ 물품 재고 확인 후 최종 금액을 문자로 안내해 드려요.</p>`;
   }
   const openReceipt = () => { if (!lastOrder) return; $("receiptDoc").innerHTML = receiptDocHtml(lastOrder); $("receiptModal").classList.add("open"); };
+  // ===== 연락처 확인: 주문을 보내기 전에 번호를 크게 보여 주고 한 번 더 확인 =====
+  const fmtPhone = v => { const d = String(v || "").replace(/\D/g, "");
+    if (/^02/.test(d)) return d.length >= 10 ? d.replace(/^(02)(\d{4})(\d{4})$/, "$1-$2-$3") : d.replace(/^(02)(\d{3})(\d{4})$/, "$1-$2-$3");
+    if (d.length === 11) return d.replace(/^(\d{3})(\d{4})(\d{4})$/, "$1-$2-$3");
+    if (d.length === 10) return d.replace(/^(\d{3})(\d{3})(\d{4})$/, "$1-$2-$3");
+    return String(v || "").trim(); };
+  function confirmPhone() {
+    return new Promise(done => {
+      const m = $("phoneCheckModal"), num = $("pcNum"), inp = $("pcInput"), warn = $("pcWarn"), yes = $("pcYes"), fix = $("pcFix");
+      let editing = false;
+      const digits = v => String(v || "").replace(/\D/g, "");
+      const full = v => { const d = digits(v); return /^010/.test(d) ? d.length === 11 : /^02/.test(d) ? d.length >= 9 && d.length <= 10 : /^0/.test(d) ? d.length >= 10 && d.length <= 11 : false; };
+      const paint = v => yes.classList.toggle("pc-wait", !full(v));
+      const WARN = "⚠️ 번호를 끝까지 적어 주세요 (예: 010-1234-5678)";
+      const hint = v => { const ok = full(v); warn.textContent = ok ? "" : WARN;   // 다 채우면 '맞나요?' 문구로
+        $("pcTitle").textContent = ok ? "연락처가 맞나요?" : "연락처를 고쳐 주세요";
+        $("pcDesc").innerHTML = ok ? "주문 확인 문자와 배달 연락을<br>이 번호로 드려요." : "문자와 배달 연락을 받을 번호를<br>다시 적어 주세요."; };
+      const view = () => { editing = false; num.textContent = fmtPhone($("memoInput").value); num.style.display = ""; inp.style.display = "none"; warn.textContent = "";
+        $("pcTitle").textContent = "연락처가 맞나요?"; $("pcDesc").innerHTML = "주문 확인 문자와 배달 연락을<br>이 번호로 드려요.";
+        yes.textContent = "맞아요, 주문할게요"; fix.textContent = "번호 고치기"; paint($("memoInput").value); };
+      const edit = () => { editing = true; inp.value = fmtPhone($("memoInput").value); num.style.display = "none"; inp.style.display = ""; warn.textContent = "";
+        $("pcTitle").textContent = "연락처를 고쳐 주세요"; $("pcDesc").innerHTML = "문자와 배달 연락을 받을 번호를<br>다시 적어 주세요.";
+        yes.textContent = "이 번호로 주문할게요"; fix.textContent = "취소"; paint(inp.value); warn.textContent = full(inp.value) ? "" : WARN; setTimeout(() => inp.focus(), 50); };
+      const close = ok => { m.classList.remove("open"); done(ok); };
+      yes.onclick = () => {
+        if (!editing) { if (full($("memoInput").value)) return close(true); edit(); return; }
+        if (!full(inp.value)) { hint(inp.value); inp.focus(); return; }
+        $("memoInput").value = fmtPhone(inp.value); $("memoInput").dispatchEvent(new Event("input", { bubbles: true }));
+        close(true);
+      };
+      fix.onclick = () => editing ? view() : edit();
+      inp.oninput = () => { paint(inp.value); hint(inp.value); };
+      view(); m.classList.add("open");
+    });
+  }
   let ordering = false, lastOrder = null;
   document.querySelectorAll("input[name=payMethod]").forEach(r => r.addEventListener("change", () => { refreshPreview(); renderAcct(); }));
   $("placeOrderBtn").addEventListener("click", async () => {
@@ -1973,6 +2034,7 @@
     if (!payVal()) { alert("결제 수단을 선택해 주세요!"); $("payGroup").scrollIntoView({ block: "center" }); return; }
     if (!tobOk()) return;
     if (!cardOk()) return;
+    if (!(await confirmPhone())) return;   // 연락처 한 번 더 확인 (틀린 번호 방지)
     ordering = true; const btn = $("placeOrderBtn"), label = btn.innerHTML; btn.disabled = true; btn.textContent = "주문 접수 중…";
     const order = buildOrderData();
     if (order.pay === "카드결제") order.card = { num: cardDigits(), exp: $("cardExp").value };
