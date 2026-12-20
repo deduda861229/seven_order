@@ -70,6 +70,8 @@
   #receipt .ttl { font-size:17px; font-weight:800; }
   #receipt .sm { font-size:12px; }
   #receipt .paystamp { position:absolute; right:0; top:12px; width:46px; height:46px; border:2.5px solid #000; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:15px; font-weight:800; transform:rotate(-12deg); background:#fff; }
+  #receipt .paystamp.cash { width:56px; height:56px; border-width:3px; font-size:18px; top:34px; right:-2px; }   /* 현금은 가서 받아야 해서 조금 크게 */
+  #receipt .cashband { display:block; width:100%; height:auto; margin:1mm 0 3mm; }   /* 고객 영수증 맨 위 '현금 받기' 검은 띠 (SVG라 인쇄 설정과 상관없이 검게 나옴) */
   #receipt .hr { border-top:1px dashed #000; margin:6px 0; }
   #receipt .hr2 { border-top:2px solid #000; margin:6px 0; }
   #receipt .lbl { font-size:11.5px; }
@@ -363,7 +365,7 @@
       ? `<div class="tt"><span>배달비</span><span>별도 안내</span></div><div class="fin"><span>상품합계</span><span>${won(o.sum)}</span></div><div class="sm">※ 물품 확인 후 배달비 포함 금액 안내</div>`
       : `<div class="tt"><span>배달비${o.pension ? " (" + esc(o.pension) + ")" : ""}</span><span>${o.fee ? won(o.fee) : "무료"}</span></div>${T ? `<div class="tt"><span>담배</span><span>${won(G.ts)}</span></div>` : ""}<div class="fin"><span>최종금액</span><span>${won(G.fin)}</span></div>${G.open ? `<div class="sm">※ 담배 ${G.open}건 금액 확인 필요 (위 금액에 미포함)</div>` : ""}`;
     const stampTxt = { bank: "계좌", cash: "현금", card: "카드" }[payKind(o)] || "";   // 결제 도장 (가게 이름 줄 오른쪽 빈 곳에 겹쳐 찍음 — 주문서 길이 그대로)
-    const stamp = stampTxt ? `<div class="paystamp">${stampTxt}</div>` : "";
+    const stamp = stampTxt ? `<div class="paystamp${payKind(o) === "cash" ? " cash" : ""}">${stampTxt}</div>` : "";
     return zoneHeaderHtml(o) + `
       <div style="position:relative">${stamp}
       <div class="c ttl">${esc(shopName)}</div>
@@ -391,6 +393,12 @@
   }
 
 
+  function cashBandHtml(o, amt) {                   // 현금 결제일 때만: 고객 영수증 맨 위에 '현금 받기 ₩금액' 검은 띠
+    if (payKind(o) !== "cash") return "";
+    const txt = "현금 받기 ₩" + Number(amt || 0).toLocaleString("ko-KR");
+    return `<svg class="cashband" viewBox="0 0 300 50"><rect width="300" height="50" rx="6" fill="#000"/><text x="150" y="34" text-anchor="middle" fill="#fff" font-size="27" font-weight="800" font-family="Malgun Gothic, Apple SD Gothic Neo, sans-serif">${esc(txt)}</text></svg>`;
+  }
+
   // ----- 과빙당 손님 영수증 (카드번호·승인 정보 없음 — 진짜 카드 승인 영수증은 단말기에서) : 가게 정보는 여기서 바꿔요 -----
   const BS_INFO = { name: "과빙당", owner: "정현석", biz: "151-50-01054", tel: "01051985141", addr: "경기 가평군 북면 화악산로11번길 12 103호" };
   function bingsuReceiptHtml(r) {
@@ -402,6 +410,7 @@
     const fin = o.final == null ? Number(o.sum || 0) : Number(o.final);
     return `<div class="cr">
       ${zoneHeaderHtml(o)}
+      ${cashBandHtml(o, fin)}
       <div class="rw"><span>상호: ${esc(BS_INFO.name)}</span><span>대표자: ${esc(BS_INFO.owner)}</span></div>
       <div>사업자번호: ${esc(BS_INFO.biz)}</div><div>TEL: ${esc(BS_INFO.tel)}</div>
       <div>주소: ${esc(BS_INFO.addr)}</div>
@@ -438,6 +447,7 @@
       + tobRows.map(x => `<div>${esc(x.n)}</div><div class="cl"><span class="bc"></span><span>${esc(x.q)}</span><span>${n0(x.a)}</span></div>`).join("");
     return `<div class="cr">
       ${zoneHeaderHtml(o)}
+      ${cashBandHtml(o, total + Number(o.fee || 0))}
       <div class="hd">${esc(SHOP_INFO.name)}</div>
       <div>${esc(SHOP_INFO.owner)}　　${esc(SHOP_INFO.biz)}</div>
       <div>${esc(SHOP_INFO.addr)}</div>
