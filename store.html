@@ -71,6 +71,7 @@
   #receipt .sm { font-size:12px; }
   #receipt .paystamp { position:absolute; right:0; top:12px; width:46px; height:46px; border:2.5px solid #000; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:15px; font-weight:800; transform:rotate(-12deg); background:#fff; }
   #receipt .paystamp.cash { width:56px; height:56px; border-width:3px; font-size:18px; top:34px; right:-2px; }   /* 현금은 가서 받아야 해서 조금 크게 */
+  #receipt .idstamp { flex:none; width:50px; height:50px; border:3px solid #000; border-radius:50%; box-sizing:border-box; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:900; letter-spacing:-.5px; transform:rotate(-10deg); background:#fff; }   /* 술·담배 주문: 맨 위 오른쪽 '신분증' 도장 */
   #receipt .cashband { display:block; width:100%; height:auto; margin:1mm 0 3mm; }   /* 고객 영수증 맨 위 '현금 받기' 검은 띠 (SVG라 인쇄 설정과 상관없이 검게 나옴) */
   #receipt .hr { border-top:1px dashed #000; margin:6px 0; }
   #receipt .hr2 { border-top:2px solid #000; margin:6px 0; }
@@ -100,7 +101,7 @@
   #receipt .zh svg { width:11mm; height:11mm; flex:none; }
   #receipt .zh .zt { flex:1; min-width:0; }
   #receipt .zh .zr { font-size:20px; font-weight:800; line-height:1.1; }
-  #receipt .zh .zp { font-size:23px; font-weight:900; line-height:1.15; word-break:keep-all; }
+  #receipt .zh .zp { font-size:23px; font-weight:900; line-height:1.15; word-break:keep-all; overflow-wrap:anywhere; }
   #receipt .zl { border-top:2px dashed #000; margin:3mm 0; }
   #receipt .fin { display:flex; justify-content:space-between; font-size:18px; font-weight:800; margin-top:3px; }
   .paybtn { font-size:13.5px !important; font-weight:800; padding:6px 10px !important; border-radius:99px !important; }
@@ -248,11 +249,15 @@
     "◀": '<polygon points="64,24 64,76 28,50" fill="#fff"/>', "▶": '<polygon points="36,24 36,76 72,50" fill="#fff"/>',
     "▼": '<polygon points="24,36 76,36 50,72" fill="#fff"/>', "●": '<circle cx="50" cy="50" r="24" fill="#fff"/>'
   };
+  // 술·담배가 있는 주문인지: 손님 페이지가 보내 준 표시(adult)를 쓰고, 표시가 없는 예전 주문은 상품 이름으로 찾음
+  const LIQ_RE = /소주|맥주|막걸리|와인|청하|백세주|복분자|매화수|참이슬|처음처럼|^새로|진로|카스(?!타|테)|테라|켈리|클라우드|버드와이저|하이네켄|아사히|삿포로|블랑|호가든|스텔라|기린|칭따오|기네스|코젤|카프리|KGB|크루저|필라이트|짐빔|말리부|잭다니엘|조니워커|앱솔루트|골든블루|글렌그란트|디아블로|1865|앙리마티스/;
+  const needId = o => !!(o.adult || o.tobacco || (Array.isArray(o.tob) && o.tob.length) || (o.adult === undefined && (o.items || []).some(i => LIQ_RE.test(i.n || ""))));
+  const FLIP = { "◀": "▶", "▶": "◀" };   // 2026-12-22 좌우 바꾸기 전에 들어온 주문(zv 표시 없음)은 여기서 뒤집어 찍음
   function zoneHeaderHtml(o) {
-    const d = DIR_SVG[o.dir] ? o.dir : "";
+    const dir = o.zv === 2 ? o.dir : (FLIP[o.dir] || o.dir), d = DIR_SVG[dir] ? dir : "";
     const icon = d ? `<svg viewBox="0 0 100 100"><rect width="100" height="100" rx="14" fill="#000"/>${DIR_SVG[d]}</svg>` : `<svg viewBox="0 0 100 100"></svg>`;
     const name = o.pension || o.place || "";
-    return `<div class="zh">${icon}<div class="zt"><div class="zr">${esc(d ? (o.zone || "") : "")}</div><div class="zp">${esc(name)}</div></div></div><div class="zl"></div>`;
+    return `<div class="zh">${icon}<div class="zt"><div class="zr">${esc(d ? (o.zone || "") : "")}</div><div class="zp">${esc(name)}</div></div>${needId(o) ? '<div class="idstamp">신분증</div>' : ""}</div><div class="zl"></div>`;
   }
 
   // ----- 80mm 영수증 만들기 -----
@@ -780,7 +785,7 @@
     if (o.fee === null || o.fee === undefined) L.push("배달비 별도 안내");
     else L.push("배달비 " + (o.fee ? won(o.fee) : "무료"), "최종금액 " + won(G.fin));
     if (o.pay) L.push("결제: " + o.pay);
-    L.push("", "💸계좌이체💸", "3333-22-3499795", "카카오뱅크  김진경", "", "배달은 30~40분 정도 걸립니다.", "(도착 전 연락드립니다. 부재 시 배달이 지연될 수 있습니다.)");
+    L.push("", "💸계좌이체💸", "3333-22-3499795", "카카오뱅크  김진경", "", "배달은 30~40분 정도 걸립니다.", "🪪술·담배 주문 시 신분증을 확인합니다.", "(도착 전 연락드립니다. 부재 시 배달이 지연될 수 있습니다.)");
     return L.join("\n");
   }
   function smsParts_(text) {   // 한 통의 주소 길이가 MacroDroid 한도 안에 들도록 줄 단위로 나눔 (순서 표시 (1/2) 붙임)
@@ -859,7 +864,7 @@
       $("msg").textContent = "📤 노트북으로 출력을 요청했어요. 몇 초 안에 가게 프린터에서 나와요. (노트북이 켜져 있고 접수 화면이 열려 있어야 해요)";
     } catch (e) { alert("출력 요청에 실패했어요: " + (e.message || e)); }
   }
-  const SAMPLE = { id: "TEST", test: true, order: { no: "K482", t: Date.now(), place: "○○펜션 201호", pension: "○○펜션", zone: "백둔리", dir: "◀", phone: "010-1234-5678",
+  const SAMPLE = { id: "TEST", test: true, order: { no: "K482", t: Date.now(), place: "○○펜션 201호", pension: "○○펜션", zone: "백둔리", dir: "▶", zv: 2, phone: "010-1234-5678",
     items: [{ n: "테스트 상품 A (이름이 길어도 줄바꿈 확인용)", o: "옵션", q: 2, u: 3500, a: 7000, d: 0 }, { n: "테스트 상품 B", o: "", q: 1, u: 15000, a: 15000, d: 1 }],
     tobacco: "에쎄 체인지 1갑, 말보로 레드 2", tob: [{ r: "에쎄 체인지 1갑", q: 1, k: "에쎄체인지", m: "에쎄체인지1mg", c: [] }, { r: "말보로 레드 2", q: 2, k: "말보로레드", m: "말보로레드BOX", c: [] }], pay: "카드결제", req: "문 앞에 놓고 벨 눌러 주세요", sum: 22000, disc: 500, fee: 3000, final: 25000 } };
   function testPrint() { queue.push({ ...SAMPLE, order: { ...SAMPLE.order, t: Date.now() } }); runQueue(); }
