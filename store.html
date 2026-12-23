@@ -208,7 +208,10 @@
   const SHOP = (new URLSearchParams(location.search).get("shop") || "").replace(/[^\w-]/g, "");
   const LS = (k, v) => { const key = SHOP ? k + "_" + SHOP : k; try { if (v === undefined) return localStorage.getItem(key); localStorage.setItem(key, v); } catch (e) {} return null; };
   const COLORS = [["초록", "#0a7a3f"], ["주황", "#d9560b"], ["파랑", "#1f5fbf"], ["보라", "#7a3fb0"], ["빨강", "#c0392b"]];
-  let shopName = LS("sevenStoreName") || "세븐일레븐 편의점 배달", shopColor = LS("sevenStoreColor") || COLORS[0][1];
+  // 가게 이름이 실제 가게와 어긋나지 않게: 서버 주소(없으면 ?shop=bingsu)로 어느 가게인지 보고, 이름이 비었거나 다른 가게 이름이면 바로잡아요 (손님 문자·영수증에 나가는 이름)
+  const shopKind = url => /AKfycbz5Knyo9311zEX6/.test(url || "") ? "bingsu" : /AKfycby6f9wjEIYCb0Yr/.test(url || "") ? "seven" : SHOP === "bingsu" ? "bingsu" : "";
+  const fixName = (n, url) => { n = String(n || "").trim(); const k = shopKind(url), bs = /과빙당|빙수/.test(n); return k === "bingsu" ? (bs ? n : "과빙당") : k === "seven" && bs ? "세븐일레븐 편의점 배달" : n || "세븐일레븐 편의점 배달"; };
+  let shopName = fixName(LS("sevenStoreName"), LS("sevenStoreUrl")), shopColor = LS("sevenStoreColor") || COLORS[0][1];
   function applyShop() {
     $("shopTitle").textContent = "🧾 " + shopName + " · 접수";
     document.title = shopName + " 접수";
@@ -911,7 +914,7 @@
 
   function start() {
     URL_ = $("inUrl").value.trim(); PIN = $("inPin").value.trim();
-    shopName = $("inName").value.trim() || "세븐일레븐 편의점 배달";
+    shopName = fixName($("inName").value, URL_); $("inName").value = shopName;
     shopColor = (document.querySelector('input[name=color]:checked') || {}).value || shopColor;
     LS("sevenStoreName", shopName); LS("sevenStoreColor", shopColor); applyShop();
     if (!/^https:\/\/script\.google\.com\//.test(URL_)) { alert("서버 주소를 확인해 주세요. (https://script.google.com/… 로 시작)"); return; }
