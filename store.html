@@ -51,6 +51,13 @@
   .ord.cxl { opacity:1; border-color:#f0b8b3; background:#fdf5f4; }
   .ord.cxl ul, .ord.cxl .meta.amt { text-decoration:line-through; color:var(--sub); }
   button.cxb { background:#fff; color:var(--red); border-color:var(--red); }
+  /* 폰 화면: [완료] — [다시 출력](작게) — [취소] 를 한 줄에 띄워서 (잘못 누름 방지) */
+  .ord .top .btn3 { display:flex; gap:14px; width:100%; align-items:stretch; margin:4px 0 2px; }
+  .btn3 button { min-height:48px; padding:6px 8px; white-space:nowrap; }
+  .btn3 .fin, .btn3 .cxb { flex:0 0 auto; min-width:76px; }
+  .btn3 .cxb { margin-left:auto; }
+  .btn3 .mid { flex:1 1 0; min-width:0; font-size:13px; padding:4px 2px; color:var(--sub); }
+  @media (max-width:345px) { .ord .top .btn3 { gap:9px; } .btn3 .fin, .btn3 .cxb { min-width:66px; padding:6px 4px; } }
   .pm .cxm { white-space:pre-line; border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-top:4px; font-size:15px; line-height:1.6; word-break:keep-all; }
   .pm .cxs { width:100%; margin-top:10px; }
   button.fin { background:#1d4ed8; color:#fff; border-color:#1d4ed8; font-weight:700; }
@@ -617,12 +624,14 @@
     const lines = (o.items || []).map(i => `<li>${esc(i.n)}${i.o ? " [" + esc(i.o) + "]" : ""} ×${esc(i.q)}</li>`).join("");
     const mins = Math.max(0, Math.round((Date.now() - (o.t || Date.now())) / 60000));
     const tag = mode === "new" ? '<span class="tag wait">새 주문</span>' : mode === "req" ? '<span class="tag wait">📤 노트북 출력 대기</span>' : mode === "prog" ? `<span class="tag go">🚚 진행 중 · ${mins}분 경과</span>` : canceled(r) ? '<span class="tag cx">✖ 취소됨</span>' : skipped(r) ? '<span class="tag">숨김</span>' : '<span class="tag ok">✔ 완료</span>';
-    const label = phoneRole ? (mode === "new" ? "📤 노트북으로 출력" : "📤 노트북에서 다시 출력") : (mode === "new" ? "🖨 출력" : "🖨 다시 출력");
+    const label = phoneRole ? (mode === "new" ? "📤 노트북으로 출력" : "📤 다시 출력") : (mode === "new" ? "🖨 출력" : "🖨 다시 출력");
     const act = mode === "prog" ? `<button class="fin" data-id="${esc(r.id)}" data-act="finish">✅ 완료</button> ` : mode === "done" && (canceled(r) || !skipped(r)) ? `<button data-id="${esc(r.id)}" data-act="undo">${canceled(r) ? "↩ 취소 되돌리기" : "↩ 진행 중으로"}</button> ` : "";
     const cx = mode === "done" ? "" : ` <button class="cxb" data-id="${esc(r.id)}" data-cancel="1">✖ 취소</button>`;
     const btns = mode === "req" ? "" : `${act}<button class="${mode === "new" ? "main" : ""}" data-id="${esc(r.id)}" data-new="${mode === "new" ? 1 : 0}">${label}</button>${mode === "new" ? ` <button data-id="${esc(r.id)}" data-skip="1">숨기기</button>` : ""}`;
+    const row3 = phoneRole && mode === "prog";          // 폰의 진행 중 주문만 버튼 3개를 따로 한 줄로
+    const bar = row3 ? `<div class="btn3">${act}<button class="mid" data-id="${esc(r.id)}" data-new="0">다시 출력</button>${cx}</div>` : "";
     return `<div class="ord ${mode === "prog" ? "prog" : mode === "done" ? "fin" + (canceled(r) ? " cxl" : "") : "new"}"><div class="top"><span><b class="no">${esc(o.no || String(r.id).slice(-4).toUpperCase())}</b> <b class="place">${esc(o.place)}</b> <span class="meta">${hm} · ${esc(o.phone)}</span></span>
-      <span>${payBtn(r)} ${tag} ${btns}${cx}</span></div>
+      <span>${payBtn(r)} ${tag}${row3 ? "" : ` ${btns}${cx}`}</span>${bar}</div>
       <ul>${lines}</ul>${tobLine(r)}${o.req ? `<div class="meta u">📝 요청: ${esc(o.req)}</div>` : ""}
       <div class="meta amt">${(() => { const G = grandOf(o); return "상품 " + won(o.sum) + (G.t ? " · 담배 " + won(G.ts) : "") + (G.fin != null ? " · 최종 " + won(G.fin) : " · 배달비 별도") + (G.open ? " (담배 " + G.open + "건 금액 확인)" : ""); })()}</div>${newPenHtml(r)}${contactHtml(r)}</div>`;
   }
