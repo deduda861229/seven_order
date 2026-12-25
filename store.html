@@ -460,7 +460,7 @@
     const when = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} (${dow}) ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
     const n0 = n => Number(n || 0).toLocaleString("ko-KR");
     const T = tobOf(o), tobRows = T ? T.L.filter(x => x.p != null) : [];
-    const total = Number(o.sum || 0) - Number(o.disc || 0) + tobRows.reduce((a, x) => a + x.a, 0);   // 할인 뺀 상품(+담배) 합계 — 배달비는 아래에서 따로 더함
+    const total = Number(o.sum || 0) + tobRows.reduce((a, x) => a + x.a, 0);   // 상품(+담배) 합계 — o.sum 은 이미 교차할인이 빠진 금액이라 o.disc 를 또 빼면 안 됨. 배달비는 아래에서 따로 더함
     const tax = Math.round(total / 1.1), vat = total - tax;
     const rows = (o.items || []).map(i => `
       <div>${esc(i.n)}${i.o ? " [" + esc(i.o) + "]" : ""}</div>
@@ -478,7 +478,7 @@
       <div class="cl"><span>상품명</span><span>수량</span><span>금 액</span></div>
       <div class="ln"></div>
       ${rows}
-      ${o.disc > 0 ? `<div class="rw"><span>교차할인</span><span>-${n0(o.disc)}</span></div>` : ""}
+      ${o.disc > 0 ? `<div class="rw"><span>정가 합계</span><span>${n0(total + Number(o.disc))}</span></div><div class="rw"><span>교차할인</span><span>-${n0(o.disc)}</span></div>` : ""}
       <div class="rw" style="margin-top:4px"><span>과세물품가액</span><span>${n0(tax)}</span></div>
       <div class="rw"><span>부 가 세</span><span>${n0(vat)}</span></div>
       <div class="rw"><span>상품 합계</span><span>${n0(total)}</span></div>
