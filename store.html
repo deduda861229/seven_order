@@ -555,7 +555,7 @@
     } catch (e) { if (e && e.name === "AbortError") throw new Error("서버 응답이 늦어요"); throw e; }
     finally { if (to) clearTimeout(to); }
   }
-  // ----- 영업 버튼 하나: 🟢 영업 중 · 마감하기 / 🔴 마감 중 · 영업 시작 (편의점·과빙당 같이 바뀜) -----
+  // ----- 영업 버튼 하나: 🟢 영업 중 · 마감하기 / 🔴 마감 중 · 영업 시작 (이 가게만 바뀜 — 편의점·과빙당은 따로따로) -----
   // 마감 = 다음 날 오전 10시에 자동으로 다시 영업 · 영업시간 밖(10시 전·23시 뒤)에 [영업 시작]을 누르면 일찍 열어요 (아침엔 10시까지 이어서 평소 영업, 밤엔 1시간)
   let bizClosed = false, bizOpenNow = false;
   function setBiz_(until, open) {
@@ -565,20 +565,13 @@
     b.textContent = bizClosed ? "🔒 마감 중 · 영업 시작" : "● 영업 중 · 마감하기";
   }
   async function toggleBiz_() {
-    const name = shopName || "가게";
-    const both = name + "·" + OTHER.name, closing = !bizClosed;
-    if (closing && !confirm(both + " 둘 다 마감할까요?\n손님 주문서에 마감 안내가 뜨고 새 주문을 받지 않아요.\n(이미 들어온 주문은 그대로예요 · 내일 오전 10시에 자동으로 다시 영업)")) return;
-    if (!closing && !confirm(both + " 둘 다 영업을 시작할까요?\n손님 주문서가 1분 안에 열려요." + (isQuiet(Date.now()) ? "\n(지금은 영업시간 밖이에요: 아침엔 10시까지 이어서 평소 영업, 밤 11시 뒤엔 1시간만 열려요)" : ""))) return;
+    const name = SHOP === "bingsu" ? "과빙당" : "편의점", closing = !bizClosed, keep = "\n\n※ " + OTHER.name + "은 바뀌지 않고 그대로예요.";
+    if (closing && !confirm(name + "만 마감할까요?\n손님 주문서에 마감 안내가 뜨고 새 주문을 받지 않아요.\n(이미 들어온 주문은 그대로예요 · 다음 오전 10시에 자동으로 다시 영업)" + keep)) return;
+    if (!closing && !confirm(name + "만 영업을 시작할까요?\n손님 주문서가 1분 안에 열려요." + (isQuiet(Date.now()) ? "\n(지금은 영업시간 밖이에요: 아침엔 10시까지 이어서 평소 영업, 밤 11시 뒤엔 1시간만 열려요)" : "") + keep)) return;
     const b = $("btnBiz"); b.disabled = true;
     try {
       const d = await post({ action: "setClosed", pin: PIN, closed: closing }); setBiz_(d.closedUntil, d.bizOpen);
-      let other = "";
-      try {
-        const res = await fetch(otherLS("sevenStoreUrl") || OTHER.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "setClosed", pin: otherLS("sevenStorePin") || PIN, closed: closing }) });
-        const j = await res.json(); if (!j.ok) throw new Error(j.error || "서버 오류");
-      } catch (e) { other = " ⚠ " + OTHER.name + "는 못 바꿨어요 → " + OTHER.name + " 탭에서 한 번 더 눌러 주세요"; }
-      $("msg").textContent = (closing ? "🔒 " + both + " 마감했어요. 내일 오전 10시에 자동으로 다시 영업해요." : "● " + both + " 영업을 시작했어요.") + other;
-      if (other) alert(other.trim());
+      $("msg").textContent = closing ? "🔒 " + name + "만 마감했어요. 다음 오전 10시에 자동으로 다시 영업해요." : "● " + name + "만 영업을 시작했어요.";
     }
     catch (e) { alert("바꾸지 못했어요: " + (e.message || e)); }
     finally { b.disabled = false; }
@@ -839,7 +832,12 @@
   }
   function render() {
     const isProg = r => !skipped(r) && !String(r.doneAt || "");
-    $("stCount").textContent = "출력 전 주문 " + pending.length + "건" + (requested.length ? " · 출력 대기 " + requested.length : "") + " · 진행 중 " + recent.filter(isProg).length + "건";
+    const d0 = new Date(Date.now() - 5 * 3600000).setHours(5, 0, 0, 0);   // 오늘 = 새벽 5시부터 (밤늦은 배달도 그날로)
+    const isFin = r => !skipped(r) && !canceled(r) && !!String(r.doneAt || "");
+    const finN = recent.filter(r => isFin(r) && Number(r.order.t) >= d0).length;
+    const more = recent.length >= 40 && recent.every(r => Number(r.order.t) >= d0) ? "+" : "";   // 서버가 최근 40건까지만 보내 줌
+    const newN = pending.length + requested.length;                          // 출력 전 주문은 있을 때만 보임 (글자는 phone.html 이 읽으니 형식 유지)
+    $("stCount").innerHTML = `<span${newN ? "" : " hidden"}>출력 전 주문 ${pending.length}건${requested.length ? " · 출력 대기 " + requested.length : ""} · </span>진행 중 ${recent.filter(isProg).length}건 · 오늘 완료 ${finN}${more}건`;
     const q = ($("search").value || "").trim().toLowerCase(), qd = q.replace(/\D/g, "");
     const hit = r => !q || [r.order.no, r.order.place, r.order.phone, r.id].join(" ").toLowerCase().includes(q) || (qd.length >= 3 && String(r.order.phone || "").replace(/\D/g, "").includes(qd));
     const pn = pending.filter(hit), rq = requested.filter(hit), rc = recent.filter(hit), none = q ? "찾는 주문이 없어요" : "아직 없어요";

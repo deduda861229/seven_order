@@ -13,14 +13,15 @@
 html,body{margin:0;height:100%;background:#fff;font-family:system-ui,"Noto Sans KR","Malgun Gothic",sans-serif}
 .app{display:flex;flex-direction:column;height:100%;padding-top:env(safe-area-inset-top,0px)}
 .tabs{display:flex;gap:0;flex:0 0 auto}
-.tabs button{flex:1;font:inherit;font-size:17px;font-weight:800;padding:13px 8px;border:0;color:#fff;opacity:.55;cursor:pointer}
+.tabs button{flex:1;font:inherit;font-size:16px;font-weight:800;padding:13px 2px;white-space:nowrap;border:0;color:#fff;opacity:.55;cursor:pointer}
 .tabs button[aria-selected="true"]{opacity:1;box-shadow:inset 0 -4px 0 #fff}
 #t1{background:#2f7d4f}#t2{background:#c2410c}
-.badge{display:inline-block;min-width:22px;margin-left:6px;padding:0 7px;border-radius:99px;background:#fff;color:#111;font-size:14px;line-height:22px}
+.badge{display:inline-block;min-width:22px;margin-left:5px;padding:0 7px;border-radius:99px;background:#fff;color:#111;font-size:13px;line-height:22px}
 .badge.on{background:#ffd23f}
 .badge.new{background:#ffd23f;animation:blink 1s steps(2,start) infinite}
 @keyframes blink{to{background:#ff5a4e;color:#fff}}
 @media (prefers-reduced-motion:reduce){.badge.new{animation:none;background:#ff5a4e;color:#fff}}
+@media (max-width:345px){.tabs button{font-size:14px}.badge{font-size:11.5px;margin-left:3px;padding:0 5px}}
 .frames{flex:1;position:relative;min-height:0}
 iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
 iframe[hidden]{display:none}
@@ -40,6 +41,6 @@ function show(k){T.forEach((o,i)=>{o.f.hidden=i!==k;o.t.setAttribute("aria-selec
 T.forEach((o,i)=>o.t.addEventListener("click",()=>show(i)));
 let k=0;try{k=+localStorage.getItem("phoneTab")||0}catch(e){}
 show(k===1?1:0);
-// 탭 이름 옆에 '출력 전 주문 N건' 숫자 표시 (읽을 수 없으면 그냥 비워 둠)
-setInterval(()=>T.forEach(o=>{try{const tx=o.f.contentDocument.getElementById("stCount").textContent,m=/출력 전 주문\s*(\d+)/.exec(tx),n=/진행 중\s*(\d+)/.exec(tx);if(m){const nw=+m[1],pg=n?+n[1]:0;o.b.textContent="새 "+nw+" · 진행 "+pg;o.b.classList.toggle("new",nw>0);o.b.classList.toggle("on",nw===0&&pg>0)}}catch(e){}}),2000);
+// 탭 이름 옆에 '진행 N · 완료 N' 표시, 출력 안 된 새 주문이 있을 때만 '새 N' 깜빡임 (읽을 수 없으면 그냥 비워 둠)
+setInterval(()=>T.forEach(o=>{try{const tx=o.f.contentDocument.getElementById("stCount").textContent,m=/출력 전 주문\s*(\d+)/.exec(tx),n=/진행 중\s*(\d+)/.exec(tx),c=/오늘 완료\s*(\d+\+?)/.exec(tx);if(m){const nw=+m[1],pg=n?+n[1]:0;o.b.textContent=nw>0?"새 "+nw+" · 진행 "+pg:"진행 "+pg+" · 완료 "+(c?c[1]:0);o.b.classList.toggle("new",nw>0);o.b.classList.toggle("on",nw===0&&pg>0)}}catch(e){}}),2000);
 </script></body></html>
