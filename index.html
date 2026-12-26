@@ -485,9 +485,10 @@
     #adminBar { position: sticky; top: 0; z-index: 120; background: #1a1d20; color: #fff; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 7px 10px; font-size: 12.5px; }
     #adminBar button { background: #3a4047; color: #fff; border: none; border-radius: 6px; padding: 6px 9px; font-size: 12px; font-weight: 700; cursor: pointer; }
     #adminBar .dirty { color: #ffb347; font-weight: 700; }
-    body.admin header { top: 76px; }
-    .admin-row { margin-top: 8px; display: flex; gap: 6px; }
-    .admin-row button { background: #eef1f4; border: none; border-radius: 6px; padding: 5px 9px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    body.admin header { top: var(--adm-h, 76px); }
+    body.admin .item-card { flex-wrap: wrap; }
+    .admin-row { flex: 0 0 100%; min-width: 0; display: flex; gap: 6px; }
+    .admin-row button { flex: 1 1 auto; min-width: 0; min-height: 40px; white-space: nowrap; color: var(--text); background: #eef1f4; border: none; border-radius: 8px; padding: 5px 6px; font-size: 12px; font-weight: 700; cursor: pointer; }
     .opt-btn { flex-shrink: 0; border: 1px solid var(--primary); background: #fff; color: var(--primary); border-radius: 10px; padding: 9px 13px; font-size: 13.5px; font-weight: 800; cursor: pointer; }
     .opt-btn.on { background: var(--primary); color: #fff; }
     .item-picked { font-size: 12.5px; color: var(--primary); font-weight: 700; margin-top: 3px; }
@@ -601,7 +602,7 @@
     .brand h1 { font-size: 18px; letter-spacing: 0.3px; word-spacing: 2px; white-space: nowrap; }
     .notice-bar { font-size: 12px; padding: 6px 14px; line-height: 1.35; }
     .sticky-nav { position: sticky; top: 0; z-index: 100; background: #fff; border-bottom: 1px solid var(--border); box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
-    body.admin .sticky-nav { top: 76px; }
+    body.admin .sticky-nav { top: var(--adm-h, 76px); }
     .search-wrap { padding: 8px 12px 2px; }
     .search-input { padding: 9px 12px; font-size: 14px; }
     .tabs { padding: 6px 12px 8px; gap: 6px; }
@@ -1615,9 +1616,9 @@
               ${hasOpt && !picked ? `<div class="item-note">${optsOf(p).map(x => esc(x.n) + addTxt(x.a)).join(" · ")}</div>` : ""}
               ${picked ? `<div class="item-picked">${esc(picked)}</div>` : ""}
               <div class="item-price">${(() => { const lp = getLinePricing(p, "", bStates); return lp.discounted ? `<span class="price-strike">${formatWon(lp.rawUnit)}</span><span class="price-sale">${formatWon(lp.unit)}</span> <span>(교차할인 적용)</span>` : `${formatWon(p.price)}${optsOf(p).some(x => x.a) ? "<span> 기본가</span>" : ""}`; })()}</div>
-              ${isAdmin ? `<div class="admin-row"><button data-act="move" data-id="${p.id}">↕ 이동</button><button data-act="up" data-id="${p.id}">▲</button><button data-act="down" data-id="${p.id}">▼</button><button data-act="edit" data-id="${p.id}">✏️ 수정</button><button data-act="del" data-id="${p.id}">🗑</button></div>` : ""}
             </div>
             ${ctrl}
+            ${isAdmin ? `<div class="admin-row"><button data-act="move" data-id="${p.id}">↕ 이동</button><button data-act="up" data-id="${p.id}">▲</button><button data-act="down" data-id="${p.id}">▼</button><button data-act="edit" data-id="${p.id}">✏️ 수정</button><button data-act="del" data-id="${p.id}">🗑</button></div>` : ""}
           </div>`;
         });
         if (moving && !(items.length === 1 && items[0].id === moveId)) html += `<button class="slot" data-act="slot" data-endg="${gi}">▼ 이 그룹 맨 끝으로</button>`;
@@ -2155,9 +2156,20 @@
     const b = $("adminBar"); if (b) b.remove();
     refresh();
   }
+  // 관리자 막대는 폰 너비·글자 크기에 따라 두세 줄이 되므로, 실제 높이를 재서 아래 메뉴를 그만큼 내려요
+  function watchBar(bar) {
+    const st = document.createElement("style"); st.dataset.admin = ""; document.head.appendChild(st);
+    const fit = () => {
+      if (!bar.isConnected) { st.remove(); if (ro) ro.disconnect(); return; }
+      st.textContent = `:root { --adm-h: ${Math.floor(bar.getBoundingClientRect().height)}px; }`;
+    };
+    const ro = window.ResizeObserver ? new ResizeObserver(fit) : null;
+    if (ro) ro.observe(bar); else addEventListener("resize", fit);
+    fit();
+  }
   function showAdminBar() {
     let bar = $("adminBar");
-    if (!bar) { bar = document.createElement("div"); bar.id = "adminBar"; bar.dataset.admin = ""; document.body.prepend(bar); }
+    if (!bar) { bar = document.createElement("div"); bar.id = "adminBar"; bar.dataset.admin = ""; document.body.prepend(bar); watchBar(bar); }
     const note = API_URL
       ? (svStatus || (serverEmpty ? "서버가 비어 있어요 → ☁️ 서버 저장을 눌러 현재 품목을 올려 주세요" : "☁️ 서버 연결됨 — 수정하면 손님 화면에 바로 반영돼요"))
       : (hasLocalEdits ? "● 이 기기에만 저장됨 → 💾 파일 저장 후 호스팅 교체 필요" : "서버 미연결 — ⚙ 설정에 서버 주소를 넣으면 바로 반영돼요");
