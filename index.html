@@ -836,6 +836,8 @@
     </div>
   </div>
   <div class="pen-bar" id="penBar" hidden></div>
+  <style>.wx-bar{display:flex;align-items:center;gap:12px;background:#eaf4fd;color:#17466f;border-top:1px solid #c7e0f5;padding:9px 14px;font-size:13px;line-height:1.5;word-break:keep-all}.wx-bar[hidden]{display:none}.wx-bar svg{flex:none;display:block}.wx-bar b{font-weight:800}</style>
+  <div class="wx-bar" id="wxBar" role="status" hidden><svg width="52" height="26" viewBox="0 0 64 32" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g stroke="#4aa3df" stroke-width="2.4"><path d="M13 4v24M2.6 10l20.8 12M2.6 22l20.8-12"/><path d="M10 6l3 3 3-3M10 26l3-3 3 3M3.4 14l4-1.2-1-4M22.6 18l-4 1.2 1 4M3.4 18l4 1.2-1 4M22.6 14l-4-1.2 1-4" stroke-width="2"/></g><path d="M37 4L28 28" stroke="#9aa7b4" stroke-width="2.4"/><path d="M51 4c5 7 8 11 8 15.5a8 8 0 0 1-16 0C43 15 46 11 51 4z" fill="#2f7fd1"/><path d="M47.5 20a4 4 0 0 0 3 3.6" stroke="#fff" stroke-width="1.8"/></svg><div><b>눈·비로 배달이 평소보다 늦어질 수 있어요.</b><br>안전하게 찾아뵙겠습니다.</div></div>
   <div class="notice-bar hours-info">⏰ 운영시간 <strong>10:00 ~ 23:00</strong> · 최소 주문 <span class="tmin">2만원</span><span class="fee-note"> · 배달비는 펜션마다 달라요</span></div>
   <div class="notice-bar tobacco">
     🚬 담배는 <strong>다른 상품 주문에 추가로만</strong> 가능해요. (최소 주문금액 <span class="tmin">2만원</span> 미포함, 요청란에 적어주세요)<br>
@@ -1666,7 +1668,7 @@
     $("openOrderBtn").disabled = false;                       // 회색이어도 누를 수 있게 두고, 누르면 이유를 알려 줘요
     $("openOrderBtn").classList.toggle("is-off", _closed || cnt === 0 || !!below);
     $("openOrderBtn").dataset.why = _closed ? "" : cnt === 0 ? "먼저 상품을 담아 주세요 🛒" : below ? `최소 주문금액까지 ${formatWon(minOrder - sum)} 더 담아 주세요 🙂` : "";
-    $("openOrderBtn").textContent = _closed ? (MANUAL_CLOSED ? "지금은 주문을 받지 않아요" : "영업시간이 아닙니다") : "주문서 확인 및 주문하기";
+    $("openOrderBtn").textContent = _closed ? (MANUAL_CLOSED ? (CLOSED_WHY === "weather" ? "날씨로 잠시 쉬어요" : "지금은 주문을 받지 않아요") : "영업시간이 아닙니다") : "주문서 확인 및 주문하기";
   }
   function refresh() { applyLinkPen(); renderTabs(); renderProducts(); updateBottomBar(); renderPensionUI(); if (cartReady) saveCart(); }
 
@@ -2083,7 +2085,7 @@
     if (!ok) {
       const _sb = window.__srvBlock; window.__srvBlock = null;
       if (_sb && _sb.dup) { markOrdered(_sb.at); showDup(_sb.remain || DUP_MS); return; }
-      if (_sb && _sb.closed) { alert(closedMsg_()); updateBottomBar(); return; }
+      if (_sb && _sb.closed) { MANUAL_CLOSED = !!_sb.manual; if (!MANUAL_CLOSED) EARLY_OPEN = false; CLOSED_WHY = String(_sb.why || ""); showWx_(); alert(closedMsg_()); updateBottomBar(); return; }
       alert("주문 접수에 실패했어요.\n인터넷 연결을 확인하고 [가게 배달 주문하기]를 다시 눌러 주세요.\n(다시 눌러도 주문이 두 번 들어가지 않아요)"); return;
     }
     markOrdered(); lastOrder = order;
@@ -2117,23 +2119,26 @@
 
   // ===== 임시 마감 / 영업시간 밖 안내창 (들어오자마자 · [메뉴만 구경하기]로 닫으면 구경만, 주문은 계속 막힘) =====
   var CLOSED_SHOWN = "";
-  function closedMsg_() { return MANUAL_CLOSED ? "지금은 주문을 받지 않아요.\n부득이한 사정으로 잠시 영업을 쉬고 있어요." : "지금은 영업시간이 아니에요 (" + BIZ_OPEN_H + ":00~" + BIZ_CLOSE_H + ":00)"; }
+  var CLOSED_WHY = "", WX_DELAY = false;   // 날씨 마감("weather") · 날씨 지연 안내 (접수 화면에서 켜고 꺼요)
+  function showWx_() { var b = document.getElementById("wxBar"); if (b) b.hidden = !WX_DELAY || isClosedNow(); }
+  function closedMsg_() { return MANUAL_CLOSED && CLOSED_WHY === "weather" ? "날씨 때문에 배달을 잠시 쉬어요.\n날씨가 좋아지면 다시 열겠습니다." : MANUAL_CLOSED ? "지금은 주문을 받지 않아요.\n부득이한 사정으로 잠시 영업을 쉬고 있어요." : "지금은 영업시간이 아니에요 (" + BIZ_OPEN_H + ":00~" + BIZ_CLOSE_H + ":00)"; }
   function showClosedModal_() {
-    var kind = MANUAL_CLOSED ? "manual" : (isClosedNow() ? "hours" : ""), m = document.getElementById("closedModal");
+    var kind = MANUAL_CLOSED ? (CLOSED_WHY === "weather" ? "weather" : "manual") : (isClosedNow() ? "hours" : ""), m = document.getElementById("closedModal");
     if (!kind) { if (m) m.remove(); CLOSED_SHOWN = ""; return; }
     if (CLOSED_SHOWN === kind) return;
     CLOSED_SHOWN = kind; if (m) m.remove();
-    var t = kind === "manual" ? ["지금은 주문을 받지 않아요", "부득이한 사정으로 잠시 영업을 쉬고 있어요.<br>이용에 불편을 드려 죄송합니다."] : ["지금은 영업시간이 아니에요", "이용에 불편을 드려 죄송합니다."];
+    var wx = kind === "weather";
+    var t = wx ? ["날씨 때문에 배달을 잠시 쉬어요", "길이 위험해 지금은 주문을 받지 않고 있어요.<br>날씨가 좋아지면 다시 열겠습니다.<br>불편을 드려 죄송합니다."] : kind === "manual" ? ["지금은 주문을 받지 않아요", "부득이한 사정으로 잠시 영업을 쉬고 있어요.<br>이용에 불편을 드려 죄송합니다."] : ["지금은 영업시간이 아니에요", "이용에 불편을 드려 죄송합니다."];
     m = document.createElement("div"); m.id = "closedModal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true");
     m.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:24px";
-    m.innerHTML = '<div style="background:#fff;border-radius:16px;padding:22px 20px;max-width:320px;width:100%;text-align:center;color:#222;box-shadow:0 10px 30px rgba(0,0,0,.25)"><div style="font-size:34px">🔒</div><div style="font-size:18px;font-weight:800;margin:8px 0">' + t[0] + '</div><div style="font-size:14px;line-height:1.6;color:#555">' + t[1] + '</div><div style="font-size:13px;color:#888;margin-top:10px">운영시간 ' + BIZ_OPEN_H + ':00 ~ ' + BIZ_CLOSE_H + ':00</div><button type="button" id="closedBrowse" style="margin-top:16px;width:100%;padding:12px;border:1px solid #ccc;border-radius:10px;background:#fff;font-size:15px;font-weight:700;color:#333">메뉴만 구경하기</button></div>';
+    m.innerHTML = '<div style="background:#fff;border-radius:16px;padding:22px 20px;max-width:320px;width:100%;text-align:center;color:#222;box-shadow:0 10px 30px rgba(0,0,0,.25)">' + (wx ? '<div style="display:flex;justify-content:center;margin-bottom:14px"><svg width="88" height="44" viewBox="0 0 64 32" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g stroke="#4aa3df" stroke-width="2.4"><path d="M13 4v24M2.6 10l20.8 12M2.6 22l20.8-12"/><path d="M10 6l3 3 3-3M10 26l3-3 3 3M3.4 14l4-1.2-1-4M22.6 18l-4 1.2 1 4M3.4 18l4 1.2-1 4M22.6 14l-4-1.2 1-4" stroke-width="2"/></g><path d="M37 4L28 28" stroke="#9aa7b4" stroke-width="2.4"/><path d="M51 4c5 7 8 11 8 15.5a8 8 0 0 1-16 0C43 15 46 11 51 4z" fill="#2f7fd1"/><path d="M47.5 20a4 4 0 0 0 3 3.6" stroke="#fff" stroke-width="1.8"/></svg></div>' : '<div style="font-size:34px">🔒</div>') + '<div style="font-size:18px;font-weight:800;margin:8px 0">' + t[0] + '</div><div style="font-size:14px;line-height:1.6;color:#555">' + t[1] + '</div>' + (wx ? '' : '<div style="font-size:13px;color:#888;margin-top:10px">운영시간 ' + BIZ_OPEN_H + ':00 ~ ' + BIZ_CLOSE_H + ':00</div>') + '<button type="button" id="closedBrowse" style="margin-top:16px;width:100%;padding:12px;border:1px solid #ccc;border-radius:10px;background:#fff;font-size:15px;font-weight:700;color:#333">메뉴만 구경하기</button></div>';
     document.body.appendChild(m);
     document.getElementById("closedBrowse").addEventListener("click", function () { m.remove(); });
   }
   async function checkClosed_() {
-    if (API_URL) { try { var r = await fetch(API_URL + (API_URL.indexOf("?") >= 0 ? "&" : "?") + "q=status", { cache: "no-store" }); var j = await r.json(); MANUAL_CLOSED = !!j.closed; EARLY_OPEN = j.open === true; } catch (e) {} }
+    if (API_URL) { try { var r = await fetch(API_URL + (API_URL.indexOf("?") >= 0 ? "&" : "?") + "q=status", { cache: "no-store" }); var j = await r.json(); MANUAL_CLOSED = !!j.closed; EARLY_OPEN = j.open === true; CLOSED_WHY = String(j.why || ""); WX_DELAY = j.delay === true; } catch (e) {} }
     try { updateBottomBar(); } catch (e) {}
-    showClosedModal_();
+    showClosedModal_(); showWx_();
   }
   checkClosed_(); setInterval(checkClosed_, 60000);
 
@@ -2294,6 +2299,7 @@
     root.querySelectorAll(".open").forEach(n => n.classList.remove("open"));
     root.querySelector("body").removeAttribute("class");
     root.querySelector("#mainScript").textContent = s.slice(0, a) + body + s.slice(b);
+    { const w = root.querySelector("#wxBar"); if (w) w.hidden = true; }
     const blob = new Blob(["<!DOCTYPE html>\n" + root.outerHTML], { type: "text/html" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob); link.download = "index.html";

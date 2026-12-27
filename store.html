@@ -14,6 +14,17 @@
   .stat.bad { background:var(--red); }
   .bizbtn { border:2px solid #fff; color:#fff; font-weight:800; cursor:pointer; font-family:inherit; }
   .bizbtn.closed { background:#c62828; }
+  .wxbtn { border:2px solid rgba(255,255,255,.7); color:#fff; font-weight:700; cursor:pointer; font-family:inherit; }
+  .wxbtn.on { background:#1d6fc2; border-color:#fff; font-weight:800; }
+  .ask { position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,.5); display:flex; align-items:center; justify-content:center; padding:20px; }
+  .ask > div { background:#fff; border-radius:14px; padding:20px; width:100%; max-width:380px; }
+  .ask h3 { font-size:18px; margin:0 0 6px; }
+  .ask p { font-size:13.5px; color:var(--sub); line-height:1.6; margin:0 0 14px; word-break:keep-all; }
+  .ask button { display:block; width:100%; text-align:left; padding:13px 14px; margin-top:8px; line-height:1.45; word-break:keep-all; }
+  .ask button b { display:block; font-size:16px; }
+  .ask button span { font-size:13px; color:var(--sub); }
+  .ask button.wx { border:2px solid #1d6fc2; background:#eef6fd; }
+  .ask button.no { text-align:center; color:var(--sub); }
   main { max-width:900px; margin:0 auto; padding:14px; }
   .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:12px; }
   label { display:block; font-size:13px; color:var(--sub); margin:8px 0 4px; }
@@ -145,6 +156,7 @@
   <span class="stat" id="roleTag"></span>
   <span class="stat" id="stConn">대기 중</span>
   <span class="stat" id="stCount">새 주문 0건</span>
+  <button type="button" class="stat wxbtn" id="btnWx" hidden></button>
   <button type="button" class="stat bizbtn" id="btnBiz" hidden></button>
 </header>
 
@@ -557,21 +569,52 @@
   }
   // ----- 영업 버튼 하나: 🟢 영업 중 · 마감하기 / 🔴 마감 중 · 영업 시작 (이 가게만 바뀜 — 편의점·과빙당은 따로따로) -----
   // 마감 = 다음 날 오전 10시에 자동으로 다시 영업 · 영업시간 밖(10시 전·23시 뒤)에 [영업 시작]을 누르면 일찍 열어요 (아침엔 10시까지 이어서 평소 영업, 밤엔 1시간)
-  let bizClosed = false, bizOpenNow = false;
-  function setBiz_(until, open) {
+  // 날씨 마감 = [영업 시작]을 누를 때까지 닫혀 있어요 · 날씨 지연 = 주문은 받고 손님 화면 위에 안내만 (그날 밤 11시에 저절로 꺼짐)
+  let bizClosed = false, bizOpenNow = false, bizWhy = "", wxDelay = false;
+  function setBiz_(until, open, why, delay) {
+    bizWhy = String(why || "");
+    const w = $("btnWx"); w.hidden = typeof delay !== "boolean" || !!until;   // 서버가 아직 옛 버전이거나 마감 중이면 숨김
+    wxDelay = delay === true; w.classList.toggle("on", wxDelay);
+    w.textContent = wxDelay ? "🌧️ 날씨 지연 안내 중 · 끄기" : "🌧️ 날씨 지연 안내 켜기";
     const b = $("btnBiz"); if (until === undefined) { b.hidden = true; return; }   // 서버가 아직 옛 버전이면 숨김
     bizClosed = typeof open === "boolean" ? !open : !!until; bizOpenNow = !bizClosed;
     b.hidden = false; b.classList.toggle("closed", bizClosed);
-    b.textContent = bizClosed ? "🔒 마감 중 · 영업 시작" : "● 영업 중 · 마감하기";
+    b.textContent = bizClosed ? (bizWhy === "weather" ? "🌧️ 날씨 마감 중 · 영업 시작" : "🔒 마감 중 · 영업 시작") : "● 영업 중 · 마감하기";
   }
+  // 마감 이유 고르기 → "weather" · "normal" · "" (취소)
+  function askClose_(name) {
+    return new Promise(ok => {
+      const m = document.createElement("div"); m.className = "ask"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true");
+      m.innerHTML = '<div><h3>' + name + '만 마감할까요?</h3><p>새 주문을 받지 않아요. 이미 들어온 주문은 그대로예요. ' + OTHER.name + '은 바뀌지 않아요.</p>' +
+        (typeof lastDelay === "boolean" ? '<button type="button" class="wx" data-v="weather"><b>🌧️ 날씨 때문에 마감</b><span>손님께 날씨 안내가 떠요 · [영업 시작]을 누를 때까지 닫혀 있어요</span></button>' : '') +
+        '<button type="button" data-v="normal"><b>🔒 그냥 마감</b><span>다음 오전 10시에 저절로 다시 열려요</span></button><button type="button" class="no" data-v="">취소</button></div>';
+      const end = v => { m.remove(); ok(v); };
+      m.addEventListener("click", e => { const b = e.target.closest("button"); if (b) end(b.dataset.v); else if (e.target === m) end(""); });
+      document.body.appendChild(m);
+    });
+  }
+  let lastDelay;   // 서버가 날씨 기능을 아는지 (옛 서버면 undefined)
+  async function toggleWx_() {
+    const name = SHOP === "bingsu" ? "과빙당" : "편의점", on = !wxDelay, b = $("btnWx"); b.disabled = true;
+    try {
+      const d = await post({ action: "setDelay", pin: PIN, on }); lastDelay = d.delay; setBiz_(bizClosed ? 1 : 0, bizOpenNow, bizWhy, d.delay);
+      $("msg").textContent = on ? "🌧️ " + name + " 손님 화면에 날씨 지연 안내를 켰어요. 밤 11시에 저절로 꺼져요." : name + " 날씨 지연 안내를 껐어요.";
+    }
+    catch (e) { alert("바꾸지 못했어요: " + (e.message || e)); }
+    finally { b.disabled = false; }
+  }
+  $("btnWx").addEventListener("click", toggleWx_);
+  let asking = false;
   async function toggleBiz_() {
+    if (asking) return;
     const name = SHOP === "bingsu" ? "과빙당" : "편의점", closing = !bizClosed, keep = "\n\n※ " + OTHER.name + "은 바뀌지 않고 그대로예요.";
-    if (closing && !confirm(name + "만 마감할까요?\n손님 주문서에 마감 안내가 뜨고 새 주문을 받지 않아요.\n(이미 들어온 주문은 그대로예요 · 다음 오전 10시에 자동으로 다시 영업)" + keep)) return;
+    let why = "";
+    if (closing) { asking = true; try { why = await askClose_(name); } finally { asking = false; } if (!why) return; }
     if (!closing && !confirm(name + "만 영업을 시작할까요?\n손님 주문서가 1분 안에 열려요." + (isQuiet(Date.now()) ? "\n(지금은 영업시간 밖이에요: 아침엔 10시까지 이어서 평소 영업, 밤 11시 뒤엔 1시간만 열려요)" : "") + keep)) return;
     const b = $("btnBiz"); b.disabled = true;
     try {
-      const d = await post({ action: "setClosed", pin: PIN, closed: closing }); setBiz_(d.closedUntil, d.bizOpen);
-      $("msg").textContent = closing ? "🔒 " + name + "만 마감했어요. 다음 오전 10시에 자동으로 다시 영업해요." : "● " + name + "만 영업을 시작했어요.";
+      const d = await post({ action: "setClosed", pin: PIN, closed: closing, why }); setBiz_(d.closedUntil, d.bizOpen, d.closedWhy, d.delay);
+      $("msg").textContent = closing && bizWhy === "weather" ? "🌧️ " + name + "만 날씨로 마감했어요. [영업 시작]을 누를 때까지 닫혀 있어요." : closing ? "🔒 " + name + "만 마감했어요. 다음 오전 10시에 자동으로 다시 영업해요." : "● " + name + "만 영업을 시작했어요.";
     }
     catch (e) { alert("바꾸지 못했어요: " + (e.message || e)); }
     finally { b.disabled = false; }
@@ -588,7 +631,7 @@
       recent = (d.recent || []).slice().reverse();
       requested = d.requested || [];
       if (d.tob) setTob(d.tob);
-      setBiz_(d.closedUntil, d.bizOpen);
+      lastDelay = d.delay; setBiz_(d.closedUntil, d.bizOpen, d.closedWhy, d.delay);
       if (role === "laptop") requested.forEach(r => { const k = r.id + "|" + r.printedAt; if (!doneReq.has(k)) { doneReq.add(k); enqueue({ ...r, reqKey: k }); } });   // 폰에서 요청한 주문은 바로 출력
       if (role === "laptop" && autoPrint) pending.forEach(r => {   // 새 주문 자동 출력 (최근 30분 안에 들어온 것만)
         if (autoTried.has(r.id) || queue.some(x => x.id === r.id)) return;
@@ -600,7 +643,7 @@
       });
       lastOk = Date.now();
       $("stConn").textContent = "● 연결됨 " + new Date().toLocaleTimeString("ko-KR", { hour12: false });
-      $("stConn").classList.remove("bad"); $("msg").textContent = (role === "laptop" && autoPrint && isQuiet(Date.now()) && !bizOpenNow) ? "🌙 영업시간 밖(밤 11시~아침 10시): 자동 출력 쉬는 중 — 필요한 주문은 직접 출력하세요" : "";
+      $("stConn").classList.remove("bad"); $("msg").textContent = (role === "laptop" && autoPrint && isQuiet(Date.now()) && !bizOpenNow) ? "🌙 영업시간 밖(밤 11시~아침 10시): 자동 출력 쉬는 중 — 필요한 주문은 직접 출력하세요" : bizWhy === "weather" ? "🌧️ 날씨 마감 중: 저절로 열리지 않아요. 다시 받으려면 [영업 시작]을 눌러 주세요." : "";
       render();
     } catch (e) {
       $("stConn").textContent = "⚠ 연결 끊김"; $("stConn").classList.add("bad");
