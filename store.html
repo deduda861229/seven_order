@@ -569,7 +569,7 @@
   }
   // ----- 영업 버튼 하나: 🟢 영업 중 · 마감하기 / 🔴 마감 중 · 영업 시작 (이 가게만 바뀜 — 편의점·과빙당은 따로따로) -----
   // 마감 = 다음 날 오전 10시에 자동으로 다시 영업 · 영업시간 밖(10시 전·23시 뒤)에 [영업 시작]을 누르면 일찍 열어요 (아침엔 10시까지 이어서 평소 영업, 밤엔 1시간)
-  // 날씨 마감 = [영업 시작]을 누를 때까지 닫혀 있어요 · 날씨 지연 = 주문은 받고 손님 화면 위에 안내만 (그날 밤 11시에 저절로 꺼짐)
+  // 날씨 마감 = 손님께 날씨 안내가 뜨고, 다음 오전 10시에 자동으로 다시 영업 · 날씨 지연 = 주문은 받고 손님 화면 위에 안내만 (그날 밤 11시에 저절로 꺼짐)
   let bizClosed = false, bizOpenNow = false, bizWhy = "", wxDelay = false;
   function setBiz_(until, open, why, delay) {
     bizWhy = String(why || "");
@@ -586,7 +586,7 @@
     return new Promise(ok => {
       const m = document.createElement("div"); m.className = "ask"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true");
       m.innerHTML = '<div><h3>' + name + '만 마감할까요?</h3><p>새 주문을 받지 않아요. 이미 들어온 주문은 그대로예요. ' + OTHER.name + '은 바뀌지 않아요.</p>' +
-        (typeof lastDelay === "boolean" ? '<button type="button" class="wx" data-v="weather"><b>🌧️ 날씨 때문에 마감</b><span>손님께 날씨 안내가 떠요 · [영업 시작]을 누를 때까지 닫혀 있어요</span></button>' : '') +
+        (typeof lastDelay === "boolean" ? '<button type="button" class="wx" data-v="weather"><b>🌧️ 날씨 때문에 마감</b><span>손님께 날씨 안내가 떠요 · 다음 오전 10시에 저절로 다시 열려요</span></button>' : '') +
         '<button type="button" data-v="normal"><b>🔒 그냥 마감</b><span>다음 오전 10시에 저절로 다시 열려요</span></button><button type="button" class="no" data-v="">취소</button></div>';
       const end = v => { m.remove(); ok(v); };
       m.addEventListener("click", e => { const b = e.target.closest("button"); if (b) end(b.dataset.v); else if (e.target === m) end(""); });
@@ -614,7 +614,7 @@
     const b = $("btnBiz"); b.disabled = true;
     try {
       const d = await post({ action: "setClosed", pin: PIN, closed: closing, why }); setBiz_(d.closedUntil, d.bizOpen, d.closedWhy, d.delay);
-      $("msg").textContent = closing && bizWhy === "weather" ? "🌧️ " + name + "만 날씨로 마감했어요. [영업 시작]을 누를 때까지 닫혀 있어요." : closing ? "🔒 " + name + "만 마감했어요. 다음 오전 10시에 자동으로 다시 영업해요." : "● " + name + "만 영업을 시작했어요.";
+      $("msg").textContent = closing && bizWhy === "weather" ? "🌧️ " + name + "만 날씨로 마감했어요. 다음 오전 10시에 자동으로 다시 영업해요." : closing ? "🔒 " + name + "만 마감했어요. 다음 오전 10시에 자동으로 다시 영업해요." : "● " + name + "만 영업을 시작했어요.";
     }
     catch (e) { alert("바꾸지 못했어요: " + (e.message || e)); }
     finally { b.disabled = false; }
@@ -643,7 +643,7 @@
       });
       lastOk = Date.now();
       $("stConn").textContent = "● 연결됨 " + new Date().toLocaleTimeString("ko-KR", { hour12: false });
-      $("stConn").classList.remove("bad"); $("msg").textContent = (role === "laptop" && autoPrint && isQuiet(Date.now()) && !bizOpenNow) ? "🌙 영업시간 밖(밤 11시~아침 10시): 자동 출력 쉬는 중 — 필요한 주문은 직접 출력하세요" : bizWhy === "weather" ? "🌧️ 날씨 마감 중: 저절로 열리지 않아요. 다시 받으려면 [영업 시작]을 눌러 주세요." : "";
+      $("stConn").classList.remove("bad"); $("msg").textContent = (role === "laptop" && autoPrint && isQuiet(Date.now()) && !bizOpenNow) ? "🌙 영업시간 밖(밤 11시~아침 10시): 자동 출력 쉬는 중 — 필요한 주문은 직접 출력하세요" : "";
       render();
     } catch (e) {
       $("stConn").textContent = "⚠ 연결 끊김"; $("stConn").classList.add("bad");
