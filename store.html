@@ -133,6 +133,9 @@
   .paybtn.card { background:#e6f6ef !important; border-color:#8fd3b4 !important; color:#047857 !important; }
   .paybtn.cash { display:inline-block; background:#fff6e0; border:1px solid #f1d58a; color:#8a6100; cursor:default; }
   .paybtn.nocard { opacity:.55; }
+  .paybtn.drv { background:#fff !important; border-color:#1b1d21 !important; color:#1b1d21 !important; white-space:nowrap; }   /* 🛵 기사: 펜션·전화번호 복사 + 폰은 공유 창 */
+  @media (max-width:380px) { .ord.prog .paybtn { padding:6px 6px !important; font-size:13px !important; } .ord.prog .tag.go { padding:2px 6px; } }   /* 좁은 폰에서도 결제·경과·기사가 한 줄에 */
+  .paybtn.drv.did { background:var(--brand) !important; border-color:var(--brand) !important; color:#fff !important; }
   .tobl { font-size:13px; margin-top:4px; line-height:1.7; }
   .pm-back { position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:center; justify-content:center; z-index:50; padding:16px; }
   .pm-back.open { display:flex; }
@@ -659,7 +662,7 @@
     const hm = d.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" });
     const lines = (o.items || []).map(i => `<li>${esc(i.n)}${i.o ? " [" + esc(i.o) + "]" : ""} ×${esc(i.q)}</li>`).join("");
     const mins = Math.max(0, Math.round((Date.now() - (o.t || Date.now())) / 60000));
-    const tag = mode === "new" ? '<span class="tag wait">새 주문</span>' : mode === "req" ? '<span class="tag wait">📤 노트북 출력 대기</span>' : mode === "prog" ? `<span class="tag go">🚚 진행 중 · ${mins}분 경과</span>` : canceled(r) ? '<span class="tag cx">✖ 취소됨</span>' : skipped(r) ? '<span class="tag">숨김</span>' : '<span class="tag ok">✔ 완료</span>';
+    const tag = mode === "new" ? '<span class="tag wait">새 주문</span>' : mode === "req" ? '<span class="tag wait">📤 노트북 출력 대기</span>' : mode === "prog" ? `<span class="tag go">🚚 ${mins}분 경과</span> ${drvBtn(r.id)}` : canceled(r) ? '<span class="tag cx">✖ 취소됨</span>' : skipped(r) ? '<span class="tag">숨김</span>' : '<span class="tag ok">✔ 완료</span>';
     const label = phoneRole ? (mode === "new" ? "📤 노트북으로 출력" : "📤 다시 출력") : (mode === "new" ? "🖨 출력" : "🖨 다시 출력");
     const act = mode === "prog" ? `<button class="fin" data-id="${esc(r.id)}" data-act="finish">✅ 완료</button> ` : mode === "done" && (canceled(r) || !skipped(r)) ? `<button data-id="${esc(r.id)}" data-act="undo">${canceled(r) ? "↩ 취소 되돌리기" : "↩ 진행 중으로"}</button> ` : "";
     const cx = mode === "done" ? "" : ` <button class="cxb" data-id="${esc(r.id)}" data-cancel="1">✖ 취소</button>`;
@@ -828,6 +831,27 @@
     return `<div class="acts"><div class="ln2"><a href="tel:${t}">📞 손님에게 전화</a><a href="sms:${t}">💬 손님에게 문자</a></div><div class="ln2">` +
       HOOKS.map(([n], i) => `<button class="me" data-id="${esc(r.id)}" data-sms="${i}">📩 ${n.slice(1)} ${canceled(r) ? "취소문자" : "주문문자"}</button>`).join("") + "</div></div>";
   }
+  // ----- 🛵 기사: 펜션 이름·전화번호 (현금일 때만 받을 금액, 술·담배일 때만 신분증) 복사 → 폰에서는 공유 창까지 -----
+  let drvDid = "";                                    // 방금 복사한 주문 (5초마다 목록을 새로 그려도 '복사됨' 표시가 남게)
+  const drvBtn = id => `<button class="paybtn drv${drvDid === id ? " did" : ""}" data-id="${esc(id)}" data-drv="1">${drvDid === id ? "✔ 복사됨" : "🛵 기사"}</button>`;
+  let drvTimer = 0;
+  function driverText(r) {
+    const o = r.order, t = telOf(o), L = [o.place || o.pension || "", /^01\d{8,9}$/.test(t) ? t.replace(/^(\d{3})(\d{3,4})(\d{4})$/, "$1-$2-$3") : String(o.phone || "")];
+    if (payKind(o) === "cash") L.push("💵현금 " + amountOf(o) + " 받기");
+    if (needId(o)) L.push("🪪신분증 확인");
+    return L.filter(Boolean).join("\n");
+  }
+  async function copyText_(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+    const a = document.createElement("textarea"); a.value = text; a.readOnly = true; a.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+    document.body.appendChild(a); a.select(); let ok = false; try { ok = document.execCommand("copy"); } catch (e) {} a.remove(); return ok;
+  }
+  async function sendDriver(r) {
+    const text = driverText(r), ok = await copyText_(text);
+    if (ok) { drvDid = r.id; render(); clearTimeout(drvTimer); drvTimer = setTimeout(() => { drvDid = ""; render(); }, 1800); }
+    if (role === "phone" && navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e && e.name === "AbortError") return; } }   // 공유 창을 닫아도 복사는 돼 있음
+    if (!ok) prompt("복사가 안 됐어요. 아래 글을 길게 눌러 복사해 주세요.", text);
+  }
   function orderText(r) {
     const o = r.order, no = o.no || String(r.id).slice(-4).toUpperCase();
     const L = ["[" + shopName + "] 주문 확인", "주문번호 " + no, "배달장소: " + (o.place || ""), ""];
@@ -900,6 +924,7 @@
       openPay(r);
       return;
     }
+    if (b.dataset.drv) { const r = recent.find(x => x.id === b.dataset.id); if (r) sendDriver(r); return; }
     if (b.dataset.sms) { const r = pending.concat(recent, requested).find(x => x.id === b.dataset.id); if (r) sendViaPhone(r, Number(b.dataset.sms)); return; }
     if (b.dataset.cancel) { const r = pending.concat(recent, requested).find(x => x.id === b.dataset.id); if (r) openCancel(r); return; }
     if (b.dataset.cxgo) { doCancel(b.dataset.id, b.dataset.cxgo); return; }
