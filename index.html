@@ -846,6 +846,7 @@
   </div>
   <div class="pen-bar" id="penBar" hidden></div>
   <style>.wx-bar{display:flex;align-items:center;gap:12px;background:#eaf4fd;color:#17466f;border-top:1px solid #c7e0f5;padding:9px 14px;font-size:13px;line-height:1.5;word-break:keep-all}.wx-bar[hidden]{display:none}.wx-bar svg{flex:none;display:block}.wx-bar b{font-weight:800}</style>
+  <div class="wx-bar" id="busyBar" role="status" hidden><svg width="52" height="28" viewBox="0 0 64 34" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h17v27l-3-2-3 2-2.7-2-2.7 2-2.6-2-3 2z" stroke="#e07a1f" stroke-width="2.4" fill="#fff"/><path d="M14 10h7M14 15h7M14 20h4" stroke="#e07a1f" stroke-width="2"/><circle cx="46" cy="18" r="11" stroke="#c75b12" stroke-width="2.6" fill="#fff"/><path d="M46 11.5V18l4.5 3" stroke="#c75b12" stroke-width="2.6"/></svg><div><b>주문이 몰려 배달이 평소보다 늦어질 수 있어요.</b><br>순서대로 빠르게 찾아뵙겠습니다.</div></div>
   <div class="wx-bar" id="wxBar" role="status" hidden><svg width="52" height="26" viewBox="0 0 64 32" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g stroke="#4aa3df" stroke-width="2.4"><path d="M13 4v24M2.6 10l20.8 12M2.6 22l20.8-12"/><path d="M10 6l3 3 3-3M10 26l3-3 3 3M3.4 14l4-1.2-1-4M22.6 18l-4 1.2 1 4M3.4 18l4 1.2-1 4M22.6 14l-4-1.2 1-4" stroke-width="2"/></g><path d="M37 4L28 28" stroke="#9aa7b4" stroke-width="2.4"/><path d="M51 4c5 7 8 11 8 15.5a8 8 0 0 1-16 0C43 15 46 11 51 4z" fill="#2f7fd1"/><path d="M47.5 20a4 4 0 0 0 3 3.6" stroke="#fff" stroke-width="1.8"/></svg><div><b>눈·비로 배달이 평소보다 늦어질 수 있어요.</b><br>안전하게 찾아뵙겠습니다.</div></div>
   <div class="notice-bar hours-info">⏰ 운영시간 <strong>10:00 ~ 23:00</strong> · 최소 주문 <span class="tmin">2만원</span><span class="fee-note"> · 배달비는 펜션마다 달라요</span></div>
   <div class="notice-bar tobacco">
@@ -2160,8 +2161,8 @@
 
   // ===== 임시 마감 / 영업시간 밖 안내창 (들어오자마자 · [메뉴만 구경하기]로 닫으면 구경만, 주문은 계속 막힘) =====
   var CLOSED_SHOWN = "";
-  var CLOSED_WHY = "", WX_DELAY = false;   // 날씨 마감("weather") · 날씨 지연 안내 (접수 화면에서 켜고 꺼요)
-  function showWx_() { var b = document.getElementById("wxBar"); if (b) b.hidden = !WX_DELAY || isClosedNow(); }
+  var CLOSED_WHY = "", WX_DELAY = false, DELAY_WHY = "";   // 날씨 마감("weather") · 지연 안내(날씨·주문 폭주) (접수 화면에서 켜고 꺼요)
+  function showWx_() { var b = document.getElementById("wxBar"); var c = document.getElementById("busyBar"), on = WX_DELAY && !isClosedNow(), busy = DELAY_WHY === "busy"; if (b) b.hidden = !on || busy; if (c) c.hidden = !on || !busy; }
   function closedMsg_() { return MANUAL_CLOSED && CLOSED_WHY === "weather" ? "날씨 때문에 배달을 잠시 쉬어요.\n날씨가 좋아지면 다시 열겠습니다." : MANUAL_CLOSED ? "지금은 주문을 받지 않아요.\n부득이한 사정으로 잠시 영업을 쉬고 있어요." : "지금은 영업시간이 아니에요 (" + BIZ_OPEN_H + ":00~" + BIZ_CLOSE_H + ":00)"; }
   function showClosedModal_() {
     var kind = MANUAL_CLOSED ? (CLOSED_WHY === "weather" ? "weather" : "manual") : (isClosedNow() ? "hours" : ""), m = document.getElementById("closedModal");
@@ -2177,7 +2178,7 @@
     document.getElementById("closedBrowse").addEventListener("click", function () { m.remove(); });
   }
   async function checkClosed_() {
-    if (API_URL) { try { var r = await fetch(API_URL + (API_URL.indexOf("?") >= 0 ? "&" : "?") + "q=status", { cache: "no-store" }); var j = await r.json(); MANUAL_CLOSED = !!j.closed; EARLY_OPEN = j.open === true; CLOSED_WHY = String(j.why || ""); WX_DELAY = j.delay === true; } catch (e) {} }
+    if (API_URL) { try { var r = await fetch(API_URL + (API_URL.indexOf("?") >= 0 ? "&" : "?") + "q=status", { cache: "no-store" }); var j = await r.json(); MANUAL_CLOSED = !!j.closed; EARLY_OPEN = j.open === true; CLOSED_WHY = String(j.why || ""); WX_DELAY = j.delay === true; DELAY_WHY = String(j.delayWhy || ""); } catch (e) {} }
     try { updateBottomBar(); } catch (e) {}
     showClosedModal_(); showWx_();
   }

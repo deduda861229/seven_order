@@ -16,6 +16,9 @@
   .bizbtn.closed { background:#c62828; }
   .wxbtn { border:2px solid rgba(255,255,255,.7); color:#fff; font-weight:700; cursor:pointer; font-family:inherit; }
   .wxbtn.on { background:#1d6fc2; border-color:#fff; font-weight:800; }
+  .wxbtn.on.busy { background:#c2570c; }
+  .ask button.cur { border:2px solid #0a7a3f; background:#eefaf3; } .ask button.cur i { font-style:normal; font-size:13px; color:#0a7a3f; }
+  .ask button.off { background:#fdecec; border-color:#c62828; color:#c62828; }
   .ask { position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,.5); display:flex; align-items:center; justify-content:center; padding:20px; }
   .ask > div { background:#fff; border-radius:14px; padding:20px; width:100%; max-width:380px; }
   .ask h3 { font-size:18px; margin:0 0 6px; }
@@ -611,13 +614,13 @@
   }
   // ----- 영업 버튼 하나: 🟢 영업 중 · 마감하기 / 🔴 마감 중 · 영업 시작 (이 가게만 바뀜 — 편의점·과빙당은 따로따로) -----
   // 마감 = 다음 날 오전 10시에 자동으로 다시 영업 · 영업시간 밖(10시 전·23시 뒤)에 [영업 시작]을 누르면 일찍 열어요 (아침엔 10시까지 이어서 평소 영업, 밤엔 1시간)
-  // 날씨 마감 = 손님께 날씨 안내가 뜨고, 다음 오전 10시에 자동으로 다시 영업 · 날씨 지연 = 주문은 받고 손님 화면 위와 주문문자에 안내 (그날 밤 11시에 저절로 꺼짐)
-  let bizClosed = false, bizOpenNow = false, bizWhy = "", wxDelay = false;
-  function setBiz_(until, open, why, delay) {
+  // 날씨 마감 = 손님께 날씨 안내가 뜨고, 다음 오전 10시에 자동으로 다시 영업 · 지연 안내(날씨·주문 폭주 중 하나) = 주문은 받고 손님 화면 위와 주문문자에 안내 (그날 밤 11시에 저절로 꺼짐)
+  let bizClosed = false, bizOpenNow = false, bizWhy = "", wxDelay = false, delayWhy = "";   // delayWhy: "weather" · "busy" (서버가 옛 버전이면 undefined)
+  function setBiz_(until, open, why, delay, dWhy) {
     bizWhy = String(why || "");
     const w = $("btnWx"); w.hidden = typeof delay !== "boolean" || !!until;   // 서버가 아직 옛 버전이거나 마감 중이면 숨김
-    wxDelay = delay === true; w.classList.toggle("on", wxDelay);
-    w.textContent = wxDelay ? "🌧️ 날씨 지연 안내 중 · 끄기" : "🌧️ 날씨 지연 안내 켜기";
+    wxDelay = delay === true; delayWhy = dWhy; w.classList.toggle("on", wxDelay); w.classList.toggle("busy", wxDelay && dWhy === "busy");
+    w.textContent = !wxDelay ? "🕒 지연 안내 켜기" : dWhy === "busy" ? "📦 주문 폭주 중 · 끄기" : "🌧️ 날씨 지연 중 · 끄기";
     const b = $("btnBiz"); if (until === undefined) { b.hidden = true; return; }   // 서버가 아직 옛 버전이면 숨김
     bizClosed = typeof open === "boolean" ? !open : !!until; bizOpenNow = !bizClosed;
     b.hidden = false; b.classList.toggle("closed", bizClosed);
@@ -636,11 +639,29 @@
     });
   }
   let lastDelay;   // 서버가 날씨 기능을 아는지 (옛 서버면 undefined)
+  // 지연 안내 고르기 → "weather" · "busy" · "off" · "" (취소)
+  function askDelay_(name) {
+    return new Promise(ok => {
+      const m = document.createElement("div"); m.className = "ask"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true");
+      const now = !wxDelay ? "" : delayWhy === "busy" ? "busy" : "weather";
+      const row = (v, t, s) => '<button type="button" data-v="' + v + '"' + (now === v ? ' class="cur"' : "") + '><b>' + t + (now === v ? " <i>✓ 지금 켜짐</i>" : "") + '</b><span>“' + s + '”</span></button>';
+      m.innerHTML = '<div><h3>' + name + ' 지연 안내 고르기</h3><p>주문은 그대로 받아요. 손님 화면과 주문문자에 나가고, 밤 11시에 저절로 꺼져요. ' + OTHER.name + '은 바뀌지 않아요.</p>' +
+        row("weather", "🌧️ 날씨 지연", "눈·비로 배달이 평소보다 늦어질 수 있어요.") + (typeof delayWhy === "string" ? row("busy", "📦 주문 폭주", "주문이 몰려 배달이 평소보다 늦어질 수 있어요.") : "") +
+        (now ? '<button type="button" class="off" data-v="off"><b>안내 끄기</b></button>' : "") + '<button type="button" class="no" data-v="">취소</button></div>';
+      const end = v => { m.remove(); ok(v); };
+      m.addEventListener("click", e => { const b = e.target.closest("button"); if (b) end(b.dataset.v); else if (e.target === m) end(""); });
+      document.body.appendChild(m);
+    });
+  }
   async function toggleWx_() {
-    const name = SHOP === "bingsu" ? "과빙당" : "편의점", on = !wxDelay, b = $("btnWx"); b.disabled = true;
+    if (asking) return;
+    const name = SHOP === "bingsu" ? "과빙당" : "편의점", b = $("btnWx"); let v = "";
+    asking = true; try { v = await askDelay_(name); } finally { asking = false; }
+    if (!v) return;
+    const on = v !== "off"; b.disabled = true;
     try {
-      const d = await post({ action: "setDelay", pin: PIN, on }); lastDelay = d.delay; setBiz_(bizClosed ? 1 : 0, bizOpenNow, bizWhy, d.delay);
-      $("msg").textContent = on ? "🌧️ " + name + " 손님 화면과 주문문자에 날씨 지연 안내를 켰어요. 밤 11시에 저절로 꺼져요." : name + " 날씨 지연 안내를 껐어요.";
+      const d = await post({ action: "setDelay", pin: PIN, on, why: on ? v : "" }); lastDelay = d.delay; setBiz_(bizClosed ? 1 : 0, bizOpenNow, bizWhy, d.delay, d.delayWhy);
+      $("msg").textContent = on ? (v === "busy" ? "📦 " : "🌧️ ") + name + " 손님 화면과 주문문자에 " + (v === "busy" ? "주문 폭주" : "날씨 지연") + " 안내를 켰어요. 밤 11시에 저절로 꺼져요." : name + " 지연 안내를 껐어요.";
     }
     catch (e) { alert("바꾸지 못했어요: " + (e.message || e)); }
     finally { b.disabled = false; }
@@ -655,7 +676,7 @@
     if (!closing && !confirm(name + "만 영업을 시작할까요?\n손님 주문서가 1분 안에 열려요." + (isQuiet(Date.now()) ? "\n(지금은 영업시간 밖이에요: 아침엔 10시까지 이어서 평소 영업, 밤 11시 뒤엔 1시간만 열려요)" : "") + keep)) return;
     const b = $("btnBiz"); b.disabled = true;
     try {
-      const d = await post({ action: "setClosed", pin: PIN, closed: closing, why }); setBiz_(d.closedUntil, d.bizOpen, d.closedWhy, d.delay);
+      const d = await post({ action: "setClosed", pin: PIN, closed: closing, why }); setBiz_(d.closedUntil, d.bizOpen, d.closedWhy, d.delay, d.delayWhy);
       $("msg").textContent = closing && bizWhy === "weather" ? "🌧️ " + name + "만 날씨로 마감했어요. 다음 오전 10시에 자동으로 다시 영업해요." : closing ? "🔒 " + name + "만 마감했어요. 다음 오전 10시에 자동으로 다시 영업해요." : "● " + name + "만 영업을 시작했어요.";
     }
     catch (e) { alert("바꾸지 못했어요: " + (e.message || e)); }
@@ -673,7 +694,7 @@
       recent = (d.recent || []).slice().reverse();
       requested = d.requested || [];
       if (d.tob) setTob(d.tob);
-      lastDelay = d.delay; setBiz_(d.closedUntil, d.bizOpen, d.closedWhy, d.delay);
+      lastDelay = d.delay; setBiz_(d.closedUntil, d.bizOpen, d.closedWhy, d.delay, d.delayWhy);
       if (role === "laptop") requested.forEach(r => { const k = r.id + "|" + r.printedAt; if (!doneReq.has(k)) { doneReq.add(k); const w = queue.findIndex(x => x.id === r.id && !x.test); if (w >= 0) queue[w] = { ...r, reqKey: k }; else enqueue({ ...r, reqKey: k }); } });   // 폰에서 요청한 주문은 바로 출력
       if (role === "laptop" && autoPrint) pending.forEach(r => {   // 새 주문 자동 출력 (최근 30분 안에 들어온 것만)
         if (autoTried.has(r.id) || queue.some(x => x.id === r.id)) return;
@@ -905,7 +926,7 @@
     if (o.fee === null || o.fee === undefined) L.push("배달비 별도 안내");
     else L.push("배달비 " + (o.fee ? won(o.fee) : "무료"), "최종금액 " + won(G.fin));
     if (o.pay) L.push("결제: " + o.pay);
-    L.push("", "💸계좌이체💸", "3333-22-3499795", "카카오뱅크  김진경", "", ...(wxDelay ? ["━━━━━━━━━━", "🚨[배달 지연]", "평소 30~50분 걸리지만,", "눈·비로 더 늦어질 수 있습니다.", "안전하게 찾아뵙겠습니다.", "━━━━━━━━━━", ""] : ["배달은 30~50분 정도 걸립니다."]), ...(needId(o) ? ["🪪술·담배 주문 시 신분증을 확인합니다."] : []), "(도착 전 연락드립니다. 부재 시 배달이 지연될 수 있습니다.)");
+    L.push("", "💸계좌이체💸", "3333-22-3499795", "카카오뱅크  김진경", "", ...(wxDelay ? ["━━━━━━━━━━", "🚨[배달 지연]", "평소 30~50분 걸리지만,", ...(delayWhy === "busy" ? ["주문이 몰려 더 늦어질 수 있습니다.", "순서대로 빠르게 찾아뵙겠습니다."] : ["눈·비로 더 늦어질 수 있습니다.", "안전하게 찾아뵙겠습니다."]), "━━━━━━━━━━", ""] : ["배달은 30~50분 정도 걸립니다."]), ...(needId(o) ? ["🪪술·담배 주문 시 신분증을 확인합니다."] : []), "(도착 전 연락드립니다. 부재 시 배달이 지연될 수 있습니다.)");
     return L.join("\n");
   }
   const cancelText = r => "[" + shopName + "] 주문 취소 안내\n주문번호 " + (r.order.no || String(r.id).slice(-4).toUpperCase()) + "\n\n죄송합니다. 배달 불가 지역이거나 매장 사정이 있어 주문이 취소되었습니다.";
