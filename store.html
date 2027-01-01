@@ -384,6 +384,17 @@
     return { t, ts, open: t ? t.open : 0, fin: o.final == null ? null : Number(o.final) + ts, sum: Number(o.sum || 0) + ts };
   }
 
+  // 현금 손님이 고른 낼 돈 → 거스름돈 (담배·배달비까지 더한 최종 금액으로 여기서 다시 계산). 예전 주문(고른 것 없음)은 null
+  const man = n => n % 10000 ? won(n) : n / 10000 + "만원";
+  function cashOf(o) {
+    if (payKind(o) !== "cash" || o.cashU == null) return null;
+    const G = grandOf(o), u = Number(o.cashU), pay = Number(o.cash || 0);
+    if (u === 0) return { txt: "딱 맞게 준비 (거스름돈 없음)", band: "거스름돈 없음", give: "딱 맞게", chg: "없음" };
+    if (G.fin == null || G.open || !pay) { const w = pay ? man(pay) : man(u) + "권"; return { txt: w + " 내실 예정, 거스름돈 확인 필요", band: w + " · 거스름돈 확인", give: w, chg: "확인 필요" }; }
+    if (pay < G.fin) return { bad: 1, txt: "⚠ 손님 준비 " + won(pay) + ", 최종 금액보다 적어요 (확인 필요)", band: "손님 준비 ₩" + pay.toLocaleString("ko-KR") + " 확인", give: won(pay), chg: "확인 필요" };
+    return { txt: man(pay) + " 받고 거스름돈 " + won(pay - G.fin), band: "거스름돈 ₩" + (pay - G.fin).toLocaleString("ko-KR") + " 준비", give: won(pay), chg: won(pay - G.fin) };
+  }
+
   function receiptHtml(r) {
     const o = r.order, d = new Date(o.t || Date.now());
     const when = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
@@ -400,6 +411,7 @@
       <div class="amt">${x.p != null ? won(x.p) + " × " + esc(x.q) + " = " + won(x.a) : "금액 확인 (손님 글: " + esc(x.r) + ")"}</div>`).join("") : "";
     const cardInfo = payKind(o) === "card" && r.card && r.card.num ? `<div class="tb">💳 카드결제<br>번호 ${esc(String(r.card.num).replace(/(\d{4})(?=\d)/g, "$1 "))}<br>유효기간 ${esc(r.card.exp)}</div>` : "";
     const payLine = o.pay ? `<div class="tt"><span>결제</span><span>${esc(o.pay)}</span></div>` : "";
+    const CS = cashOf(o), cashLine = CS ? `<div class="tt"><span>손님이 낼 돈</span><span>${CS.give}</span></div><div class="tt" style="font-weight:800"><span>거스름돈</span><span>${CS.chg}</span></div>` : "";
     const feeLine = o.fee === null || o.fee === undefined
       ? `<div class="tt"><span>배달비</span><span>별도 안내</span></div><div class="fin"><span>상품합계</span><span>${won(o.sum)}</span></div><div class="sm">※ 물품 확인 후 배달비 포함 금액 안내</div>`
       : `<div class="tt"><span>배달비${o.pension ? " (" + esc(o.pension) + ")" : ""}</span><span>${o.fee ? won(o.fee) : "무료"}</span></div>${T ? `<div class="tt"><span>담배</span><span>${won(G.ts)}</span></div>` : ""}<div class="fin"><span>최종금액</span><span>${won(G.fin)}</span></div>${G.open ? `<div class="sm">※ 담배 ${G.open}건 금액 확인 필요 (위 금액에 미포함)</div>` : ""}`;
@@ -427,6 +439,7 @@
       ${o.disc > 0 ? `<div class="tt"><span>교차할인</span><span>-${won(o.disc)}</span></div>` : ""}
       ${feeLine}
       ${payLine}
+      ${cashLine}
       <div class="hr"></div>
       <div class="c sm">담기 ☐　　계산안내 ☐　　배달 ☐</div>`;
   }
@@ -435,7 +448,8 @@
   function cashBandHtml(o, amt) {                   // 현금 결제일 때만: 고객 영수증 맨 위에 '현금 받기 ₩금액' 검은 띠
     if (payKind(o) !== "cash") return "";
     const txt = "현금 받기 ₩" + Number(amt || 0).toLocaleString("ko-KR");
-    return `<svg class="cashband" viewBox="0 0 300 50"><rect width="300" height="50" rx="6" fill="#000"/><text x="150" y="34" text-anchor="middle" fill="#fff" font-size="27" font-weight="800" font-family="Malgun Gothic, Apple SD Gothic Neo, sans-serif">${esc(txt)}</text></svg>`;
+    const CS = cashOf(o), H = CS ? 80 : 50, font = 'font-family="Malgun Gothic, Apple SD Gothic Neo, sans-serif"';   // 낼 돈을 고른 주문은 둘째 줄에 거스름돈
+    return `<svg class="cashband" viewBox="0 0 300 ${H}"><rect width="300" height="${H}" rx="6" fill="#000"/><text x="150" y="34" text-anchor="middle" fill="#fff" font-size="27" font-weight="800" ${font}>${esc(txt)}</text>${CS ? `<text x="150" y="65" text-anchor="middle" fill="#fff" font-size="21" font-weight="800" ${font}>${esc(CS.band)}</text>` : ""}</svg>`;
   }
 
   // ----- 과빙당 손님 영수증 (카드번호·승인 정보 없음 — 진짜 카드 승인 영수증은 단말기에서) : 가게 정보는 여기서 바꿔요 -----
@@ -675,7 +689,7 @@
     return `<div class="ord ${mode === "prog" ? "prog" : mode === "done" ? "fin" + (canceled(r) ? " cxl" : "") : "new"}"><div class="top"><span><b class="no">${esc(o.no || String(r.id).slice(-4).toUpperCase())}</b> <b class="place">${esc(o.place)}</b> <span class="meta">${hm} · ${esc(o.phone)}</span></span>
       <span>${payBtn(r)} ${tag}${row3 ? "" : ` ${btns}${cx}`}</span>${bar}</div>
       <ul>${lines}</ul>${tobLine(r)}${o.req ? `<div class="meta u">📝 요청: ${esc(o.req)}</div>` : ""}
-      <div class="meta amt">${(() => { const G = grandOf(o); return "상품 " + won(o.sum) + (G.t ? " · 담배 " + won(G.ts) : "") + (G.fin != null ? " · 최종 " + won(G.fin) : " · 배달비 별도") + (G.open ? " (담배 " + G.open + "건 금액 확인)" : ""); })()}</div>${newPenHtml(r)}${contactHtml(r)}</div>`;
+      <div class="meta amt">${(() => { const G = grandOf(o); return "상품 " + won(o.sum) + (G.t ? " · 담배 " + won(G.ts) : "") + (G.fin != null ? " · 최종 " + won(G.fin) : " · 배달비 별도") + (G.open ? " (담배 " + G.open + "건 금액 확인)" : ""); })()}</div>${(CS => CS ? `<div class="meta amt"${CS.bad ? ' style="color:#c62828"' : ""}>${CS.bad ? "" : "💰 "}${esc(CS.txt)}</div>` : "")(cashOf(o))}${newPenHtml(r)}${contactHtml(r)}</div>`;
   }
   function payBtn(r) {
     const k = payKind(r.order), id = esc(r.id);
@@ -841,6 +855,7 @@
   function driverText(r) {
     const o = r.order, t = telOf(o), L = [o.place || o.pension || "", /^01\d{8,9}$/.test(t) ? t.replace(/^(\d{3})(\d{3,4})(\d{4})$/, "$1-$2-$3") : String(o.phone || "")];
     if (payKind(o) === "cash") L.push("💵현금 " + amountOf(o) + " 받기");
+    { const CS = cashOf(o); if (CS) L.push((CS.bad ? "" : "💰") + CS.txt); }
     if (needId(o)) L.push("🪪신분증 확인");
     return L.filter(Boolean).join("\n");
   }

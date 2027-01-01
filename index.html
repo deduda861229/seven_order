@@ -645,6 +645,15 @@
     .pay-opt b { font-size: 15.5px; color: var(--text); display: block; }
     .pay-opt small { display: block; font-size: 12.5px; color: var(--subtext); font-weight: 500; line-height: 1.5; margin-top: 3px; }
     .pay-opt:has(input:checked) { border-color: var(--primary); background: #effaf5; }
+    .cash-box{display:grid;gap:8px;border-left:4px solid var(--primary);margin:0 0 2px 10px;padding:4px 0 2px 12px}
+    .cash-box .cs-q{font-size:15px;font-weight:800;color:var(--text)}
+    .cash-box .cs-h{font-size:12.5px;color:var(--subtext);font-weight:500;margin-top:-4px}
+    .cash-opt{display:flex !important;align-items:center;gap:10px;border:1.5px solid var(--border);border-radius:12px;padding:12px;margin:0 !important;background:#fff;cursor:pointer}
+    .cash-opt input{width:20px;height:20px;margin:0;accent-color:var(--primary);flex-shrink:0}
+    .cash-opt b{font-size:15px;color:var(--text)}
+    .cash-opt span{margin-left:auto;font-size:13px;color:var(--subtext);font-weight:700;text-align:right}
+    .cash-opt:has(input:checked){border-color:var(--primary)}
+    .cash-opt:has(input:checked) span{color:var(--primary)}
     .rc-doc { font-size: 14px; line-height: 1.6; }
     .rc-doc .rc-no { text-align: center; font-size: 26px; font-weight: 900; letter-spacing: 1px; color: var(--primary); }
     .rc-doc .rc-row { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; }
@@ -907,6 +916,7 @@
           <p class="card-warn">⚠️ 입력하신 카드 정보는 결제 처리에만 사용되며, 어디에도 보관하지 않습니다.</p>
         </div>
         <label class="pay-opt"><input type="radio" name="payMethod" value="만나서 현금결제"><span><b>만나서 현금결제</b></span></label>
+        <div class="cash-box" id="cashBox" style="display:none"></div>
       </div>
     </div>
 
@@ -1791,7 +1801,7 @@
     if (API_URL) lines.push(`■ 주문번호: ${getOrderNo()}`);
     lines.push(`■ 배달장소: ${pension}`);
     if (memo) lines.push(`■ 연락처: ${memo}`);
-    { const payM = payVal(); if (payM) lines.push(`■ 결제수단: ${payM}`); }
+    { const payM = payVal(); if (payM) lines.push(`■ 결제수단: ${payM}`); const cs = cashData(); if (cs.cashU != null) lines.push(`■ 현금: ${cashText(cs, cashTotal())}`); }
     lines.push("------------------------");
     const bStates = getBundleStates();
     let total = 0, rawTotal = 0;
@@ -1832,7 +1842,7 @@
     return {
       id: "o" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), no: getOrderNo(),
       t: Date.now(), place, pension: pensionSel || "", ...(pensionSel ? zoneInfo(pensionSel) : { zone: "", dir: "" }), phone: $("memoInput").value.trim(),
-      items, tobacco, tob: tobacco ? (drawTob(), tobData()) : [], pay: payVal(), sum: total, disc: Math.max(0, rawTotal - total),
+      items, tobacco, tob: tobacco ? (drawTob(), tobData()) : [], pay: payVal(), ...cashData(), sum: total, disc: Math.max(0, rawTotal - total),
       fee: fee === null ? null : fee, final: fee === null ? null : total + fee, ts: tobacco ? tobCalc().a : 0,
       zv: 2, adult: tobacco || lines.some(l => isLiquor(l.p)) ? 1 : 0
     };
@@ -1866,7 +1876,37 @@
     try { await navigator.clipboard.writeText(t); }
     catch (e) { const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta); }
   }
-  function renderAcct() { ["acctBox", "acctBox2"].forEach(renderAcctBox); renderCard(); }
+  function renderAcct() { ["acctBox", "acctBox2"].forEach(renderAcctBox); renderCard(); renderCash(); }
+  // ===== 만나서 현금결제: 얼마를 낼지 고르기 (거스름돈 준비용 · 담배와 배달비까지 더한 최종 금액 기준) =====
+  // u: 0 = 딱 맞게, 10000 = 만원 단위로 올림, 50000 = 5만원 단위로 올림 / amt: 손님이 낼 돈 (배달비를 아직 모르면 null)
+  var cashSel = null;
+  function cashTotal() { const sum = getCartSummary().sum, fee = feeOf(sum); return fee === null ? null : sum + fee + tobCalc().a; }
+  function cashOpts() {
+    const t = cashTotal(), up = u => Math.ceil(t / u) * u;
+    if (t === null) return [{ u: 0, amt: null, b: "금액에 딱 맞게", s: "거스름돈 없음" }, { u: 10000, amt: null, b: "1만원권으로", s: "거스름돈 필요" }, { u: 50000, amt: null, b: "5만원권으로", s: "거스름돈 필요" }];
+    const L = [{ u: 0, amt: t, b: formatWon(t) + " 딱 맞게", s: "거스름돈 없음" }];
+    [10000, 50000].forEach(u => { const a = up(u); if (!L.some(x => x.amt === a)) L.push({ u, amt: a, b: formatWon(a), s: "거스름돈 " + formatWon(a - t) }); });
+    return L;
+  }
+  function renderCash() {
+    const box = $("cashBox"), on = !!document.querySelector('input[name=payMethod][value="만나서 현금결제"]:checked');
+    box.style.display = on ? "grid" : "none";
+    if (!on) { cashSel = null; box.innerHTML = ""; return; }
+    const L = cashOpts(), had = cashSel;
+    if (cashSel) { const m = L.find(x => x.u === cashSel.u); cashSel = m && (m.u === 0 || m.amt === cashSel.amt) ? { u: m.u, amt: m.amt } : null; }   // 금액이 바뀌면 다시 고르기 ('딱 맞게'는 그대로)
+    if (!cashSel && L.length === 1) cashSel = { u: 0, amt: L[0].amt };
+    box.innerHTML = '<div class="cs-q">얼마를 내실 건가요?</div><div class="cs-h">거스름돈을 맞춰서 가져갈게요.</div>' + L.map(x => `<label class="cash-opt"><input type="radio" name="cashPay" value="${x.u}"${cashSel && cashSel.u === x.u ? " checked" : ""}><b>${x.b}</b><span>${x.s}</span></label>`).join("");
+    if (JSON.stringify(had) !== JSON.stringify(cashSel)) refreshPreview();
+  }
+  function cashReset() { cashSel = null; $("cashBox").innerHTML = ""; $("cashBox").style.display = "none"; }
+  const cashData = () => payVal() === "만나서 현금결제" && cashSel ? { cashU: cashSel.u, cash: cashSel.amt } : {};
+  const cashText = (c, fin) => c.cashU == null ? "" : c.cashU === 0 ? (c.cash ? formatWon(c.cash) + " " : "") + "딱 맞게 준비" : c.cash == null || fin == null ? (c.cashU / 10000) + "만원권으로 준비 (거스름돈 필요)" : formatWon(c.cash) + " 준비 (거스름돈 " + formatWon(c.cash - fin) + ")";
+  function cashOk() {
+    if (payVal() !== "만나서 현금결제") return true;
+    renderCash(); if (cashSel) return true;
+    alert("현금으로 얼마를 내실지 골라 주세요!\n거스름돈을 맞춰서 가져갈게요."); $("cashBox").scrollIntoView({ block: "center" }); return false;
+  }
+  $("cashBox").addEventListener("change", e => { if (e.target.name !== "cashPay") return; const x = cashOpts().find(o => o.u === +e.target.value); cashSel = x ? { u: x.u, amt: x.amt } : null; refreshPreview(); });
   // ===== 카드결제: 카드번호·유효기간 입력 (서버 임시 보관함으로만 보내고, 이 기기엔 저장하지 않음) =====
   const cardDigits = () => $("cardNum").value.replace(/\D/g, "");
   function renderCard() { const on = payVal() === "카드결제"; $("cardBox").style.display = on ? "grid" : "none"; }
@@ -2022,7 +2062,7 @@
     const tl = (o.tob || []).filter(x => x.m), ts = tl.reduce((a, x) => a + (TOBP[x.m] || 0) * x.q, 0);
     const tobIts = tl.map(x => `<div class="rc-it"><span>${esc(x.m)} × ${esc(x.q)}갑</span><b>${formatWon((TOBP[x.m] || 0) * x.q)}</b></div>`).join("");
     return `<div class="rc-no">No. ${esc(o.no)}</div><div style="text-align:center;color:var(--subtext);font-size:12.5px">${when} 접수</div><hr>`
-      + row("배달장소", esc(o.place)) + row("연락처", esc(o.phone)) + row("결제수단", esc(o.pay || "-"))
+      + row("배달장소", esc(o.place)) + row("연락처", esc(o.phone)) + row("결제수단", esc(o.pay || "-")) + (o.cashU != null ? row("현금", cashText(o, o.final == null ? null : o.final + ts)) : "")
       + `<hr>` + its + tobIts + `<hr>`
       + row("상품 합계", formatWon(o.sum)) + (o.disc > 0 ? row("교차할인", "-" + formatWon(o.disc)) : "") + (ts ? row("담배", formatWon(ts)) : "")
       + (o.fee === null ? row("배달비", "확인 후 안내") : row("배달비" + (o.pension ? " · " + esc(o.pension) : ""), o.fee ? formatWon(o.fee) : "무료"))
@@ -2075,6 +2115,7 @@
     if (!payVal()) { alert("결제 수단을 선택해 주세요!"); $("payGroup").scrollIntoView({ block: "center" }); return; }
     if (!tobOk()) return;
     if (!cardOk()) return;
+    if (!cashOk()) return;
     if (!(await confirmPhone())) return;   // 연락처 한 번 더 확인 (틀린 번호 방지)
     ordering = true; const btn = $("placeOrderBtn"), label = btn.innerHTML; btn.disabled = true; btn.textContent = "주문 접수 중…";
     const order = buildOrderData();
@@ -2092,7 +2133,7 @@
     $("doneNo").textContent = order.no; $("donePay").textContent = order.pay; $("donePayNote").textContent = PAY_NOTE[order.pay] || "";
     renderAcct();                                   // 완료창 계좌 안내 (결제수단이 선택돼 있을 때 그려 둠)
     completeOrder();                                // 장바구니·입력칸 비우고 주문서 닫기
-    document.querySelectorAll("input[name=payMethod]").forEach(r => r.checked = false);
+    document.querySelectorAll("input[name=payMethod]").forEach(r => r.checked = false); cashReset();
     clearCard(); $("doneModal").classList.add("open");
   });
   $("doneReceiptBtn").addEventListener("click", () => { $("doneModal").classList.remove("open"); openReceipt(); });
@@ -2295,7 +2336,7 @@
     const root = document.documentElement.cloneNode(true);
     root.querySelectorAll("[data-admin]").forEach(n => n.remove());
     ["categoryTabs", "productList", "orderPreviewText", "optList", "acctBox", "cartHint", "cartBody", "cartFoot", "orderSum", "pensionList", "penBar"].forEach(id => { root.querySelector("#" + id).innerHTML = ""; });
-    root.querySelector("#acctBox").style.display = "none";
+    root.querySelector("#acctBox").style.display = "none"; root.querySelector("#cashBox").innerHTML = ""; root.querySelector("#cashBox").style.display = "none";
     root.querySelectorAll(".open").forEach(n => n.classList.remove("open"));
     root.querySelector("body").removeAttribute("class");
     root.querySelector("#mainScript").textContent = s.slice(0, a) + body + s.slice(b);
@@ -2531,7 +2572,7 @@
     Object.keys(cart).forEach(k => delete cart[k]);
     pensionSel = ""; pensionOther = false; setPenOwn(false);
     ["pensionInput", "memoInput", "tobaccoInput"].forEach(id => { $(id).value = ""; });
-    document.querySelectorAll("input[name=payMethod]").forEach(r => r.checked = false);
+    document.querySelectorAll("input[name=payMethod]").forEach(r => r.checked = false); cashReset();
     try { localStorage.removeItem(LAST_KEY); } catch (e) {}
     cartSig = "";
     $("cartModal").classList.remove("open"); $("orderModal").classList.remove("open");
@@ -2560,6 +2601,7 @@
       : pensionOther ? `<b>목록에 없음 (직접 입력)</b><span class="pk-fee">변경 ▾</span>` : `<span>펜션을 선택해 주세요</span><span class="pk-fee">선택 ▾</span>`;
     const { rawSum, discount, sum } = getCartSummary();
     $("orderSum").innerHTML = (discount ? `<div><span>정가 합계</span><span>${formatWon(rawSum)}</span></div><div><span>교차할인</span><span class="ci-disc">-${formatWon(discount)}</span></div>` : "") + `<div><span>상품 합계</span><span>${formatWon(sum)}</span></div>` + feeRows(sum);
+    renderCash();
     renderPenBar();
   }
   function openPensionPicker() { $("pensionSearch").value = ""; renderPensionList(); $("pensionModal").classList.add("open"); }
