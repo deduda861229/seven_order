@@ -138,6 +138,23 @@
   .ord.prog .paybtn, .ord.prog .tag.go { font-size:13.5px !important; line-height:20px !important; padding:5px 10px !important; border-width:1px; border-style:solid; white-space:nowrap; vertical-align:middle; box-sizing:border-box; min-height:0; margin:0; }   /* 결제·경과·복사 크기 똑같이 */
   .ord.prog .tag.go { border-color:#dbeafe; }
   @media (max-width:380px) { .ord.prog .paybtn, .ord.prog .tag.go { padding:5px 5px !important; font-size:12.5px !important; letter-spacing:-.3px; } }   /* 좁은 폰에서도 결제·경과·복사가 한 줄에 */
+  @media (max-width:380px) { .pills { gap:8px 2px; } .ord.prog .pills .paybtn, .ord.prog .pills .tag.go { padding:5px 3px !important; letter-spacing:-.7px; } .ord.prog .pills .drv::before { margin-right:1px; } }
+  .paybtn.addb { background:#eefaf3 !important; border-color:#0a7a3f !important; color:#0a7a3f !important; white-space:nowrap; }
+  .pills { display:flex; flex-wrap:wrap; gap:8px 4px; align-items:center; width:100%; }
+  #addModal { align-items:flex-start; } #addModal .pm { max-width:440px; max-height:94vh; }
+  .ad-t { display:flex; justify-content:space-between; align-items:center; gap:8px; } .ad-t h3 { margin:0; } .ad-t button { padding:6px 12px; flex-shrink:0; white-space:nowrap; }
+  .ad-r { display:flex; justify-content:space-between; align-items:center; gap:10px; border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-top:8px; }
+  .ad-r b { font-size:15px; word-break:keep-all; overflow-wrap:anywhere; } .ad-r small { display:block; color:var(--sub); font-size:13px; margin-top:2px; }
+  .ad-r button { flex-shrink:0; } .ad-q { display:flex; align-items:center; gap:10px; font-weight:800; font-size:16px; flex-shrink:0; } .ad-q button { width:38px; height:38px; padding:0; font-size:18px; }
+  .ad-plus { background:#0a7a3f !important; color:#fff !important; border-color:#0a7a3f !important; font-weight:800; }
+  .ad-h { font-weight:800; margin:18px 0 0; font-size:15px; } .pm input#adQ { font-size:18px; font-weight:700; padding:12px; border:2px solid #1d4ed8; border-radius:12px; margin-top:12px; }
+  .ad-l { display:flex; justify-content:space-between; padding:4px 0; font-size:15px; } .ad-l.b { font-size:19px; font-weight:800; border-top:1px dashed var(--line); margin-top:6px; padding-top:9px; }
+  .ad-l { gap:10px; } .ad-l span:last-child, .ad-o span, .ad-more span { white-space:nowrap; flex-shrink:0; }
+  .ad-more { background:#fff4d6; border-radius:10px; padding:11px 12px; margin:10px 0; display:flex; justify-content:space-between; font-weight:800; font-size:17px; }
+  .ad-o { display:flex; justify-content:space-between; width:100%; margin-top:7px; font-weight:700; } .ad-o.on { border-color:#0a7a3f !important; color:#0a7a3f !important; background:#eefaf3 !important; }
+  .pm .ad-go { width:100%; margin-top:14px; } .xtag { display:inline-block; background:#0a7a3f; color:#fff; border-radius:6px; font-size:11px; font-weight:800; padding:1px 6px; }
+  #receipt .xband { background:none; border:3px solid #000; text-align:center; font-size:19px; font-weight:900; padding:4px; margin:6px 0; }
+  #receipt .oldit { display:flex; justify-content:space-between; gap:8px; font-size:14px; padding:2px 0; }
   .paybtn.drv.did { background:var(--brand) !important; border-color:var(--brand) !important; color:#fff !important; }
   .tobl { font-size:13px; margin-top:4px; line-height:1.7; }
   .pm-back { position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:center; justify-content:center; z-index:50; padding:16px; }
@@ -225,6 +242,7 @@
 
 <div id="receipt"></div>
 <div class="pm-back" id="payModal"><div class="pm" id="payBody"></div></div>
+<div class="pm-back" id="addModal"><div class="pm" id="addBody"></div></div>
 
 <script>
 (function () {
@@ -399,9 +417,13 @@
     const o = r.order, d = new Date(o.t || Date.now());
     const when = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
     const no = o.no || String(r.id).slice(-4).toUpperCase();
-    const items = (o.items || []).map(i => `
+    const itRow = i => `
       <div class="it"><span class="bx">☐</span><span class="nm">${esc(i.n)}${i.o ? " [" + esc(i.o) + "]" : ""}</span><span class="qt">×${esc(i.q)}</span></div>
-      <div class="amt">${won(i.u)} × ${esc(i.q)} = ${won(i.a)}${i.d ? " (할인적용)" : ""}</div>`).join("");
+      <div class="amt">${won(i.u)} × ${esc(i.q)} = ${won(i.a)}${i.d ? " (할인적용)" : ""}</div>`;
+    const fresh = o.xr ? (o.items || []).filter(i => i.x === o.xr) : [];   // 이번에 새로 추가한 것만 위에 따로 (이미 담은 걸 또 담지 않게)
+    const items = !fresh.length ? (o.items || []).map(itRow).join("")
+      : `<div class="xband">추가 주문 포함</div><div style="font-size:18px;font-weight:900;margin:4px 0 2px">▼ 새로 담을 것</div>` + fresh.map(itRow).join("")
+      + `<div class="hr"></div><div class="lbl">먼저 주문한 것 (앞 주문서에 있음)</div>` + o.items.filter(i => i.x !== o.xr).map(i => `<div class="oldit"><span>${esc(i.n)}${i.o ? " [" + esc(i.o) + "]" : ""} ×${esc(i.q)}</span><span>${won(i.a)}</span></div>`).join("");
     const G = grandOf(o), T = G.t;
     const qtyTotal = (o.items || []).reduce((a, i) => a + (Number(i.q) || 0), 0) + (T ? T.qty : 0);   // 총수량 (담배 포함, 포스기 총 수량과 대조용)
     const qtyLine = qtyTotal > 0 ? `<div class="qtyl"><span>총수량</span><span>${qtyTotal}개</span></div>` : "";
@@ -542,10 +564,10 @@
       await sleep(1200);
     }
   }
-  async function markPrinted(ids, status) {          // status "skip" = 출력 안 하고 건너뜀
+  async function markPrinted(ids, status, req) {          // status "skip" = 출력 안 하고 건너뜀
     ids.forEach(id => printed.add(id)); savePrinted();
     pending = pending.filter(x => !ids.includes(x.id)); render();
-    try { await post({ action: "printed", pin: PIN, ids, status: status || "" }); } catch (e) {}
+    try { await post({ action: "printed", pin: PIN, ids, status: status || "", req: req || "" }); } catch (e) {}
   }
   async function claimOrder(id) {                    // 서버에 "이 주문 내가 출력할게요" → true 성공 / false 다른 기기가 이미 출력 / null 연결 실패
     try { const d = await post({ action: "claim", pin: PIN, ids: [id] }); return (d.claimed || []).includes(id); }
@@ -568,7 +590,7 @@
           render(); continue;
         }
         await printOrder(r);
-        if (!r.test) await markPrinted([r.id]);
+        if (!r.test) await markPrinted([r.id], "", r.reqKey ? r.printedAt : "");
         render();
       }
     } finally { printing = false; }
@@ -652,7 +674,7 @@
       requested = d.requested || [];
       if (d.tob) setTob(d.tob);
       lastDelay = d.delay; setBiz_(d.closedUntil, d.bizOpen, d.closedWhy, d.delay);
-      if (role === "laptop") requested.forEach(r => { const k = r.id + "|" + r.printedAt; if (!doneReq.has(k)) { doneReq.add(k); enqueue({ ...r, reqKey: k }); } });   // 폰에서 요청한 주문은 바로 출력
+      if (role === "laptop") requested.forEach(r => { const k = r.id + "|" + r.printedAt; if (!doneReq.has(k)) { doneReq.add(k); const w = queue.findIndex(x => x.id === r.id && !x.test); if (w >= 0) queue[w] = { ...r, reqKey: k }; else enqueue({ ...r, reqKey: k }); } });   // 폰에서 요청한 주문은 바로 출력
       if (role === "laptop" && autoPrint) pending.forEach(r => {   // 새 주문 자동 출력 (최근 30분 안에 들어온 것만)
         if (autoTried.has(r.id) || queue.some(x => x.id === r.id)) return;
         if (isQuiet(Date.now()) && !bizOpenNow) return;                       // 지금이 영업시간 밖이면 자동 출력 안 함 (시도 기록도 안 남겨 둠)
@@ -677,9 +699,9 @@
   function ordHtml(r, mode) {                         // mode: "new" 출력 전 | "req" 폰에서 출력 요청됨 | "prog" 진행 중 | "done" 완료/숨김
     const o = r.order, d = new Date(o.t || Date.now()), phoneRole = role === "phone";
     const hm = d.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" });
-    const lines = (o.items || []).map(i => `<li>${esc(i.n)}${i.o ? " [" + esc(i.o) + "]" : ""} ×${esc(i.q)}</li>`).join("");
+    const lines = (o.items || []).map(i => `<li>${esc(i.n)}${i.o ? " [" + esc(i.o) + "]" : ""} ×${esc(i.q)}${i.x ? ' <span class="xtag">추가</span>' : ""}</li>`).join("");
     const mins = Math.max(0, Math.round((Date.now() - (o.t || Date.now())) / 60000));
-    const tag = mode === "new" ? '<span class="tag wait">새 주문</span>' : mode === "req" ? '<span class="tag wait">📤 노트북 출력 대기</span>' : mode === "prog" ? `<span class="tag go">🚚 ${mins}분 경과</span> ${drvBtn(r.id)}` : canceled(r) ? '<span class="tag cx">✖ 취소됨</span>' : skipped(r) ? '<span class="tag">숨김</span>' : '<span class="tag ok">✔ 완료</span>';
+    const tag = mode === "new" ? '<span class="tag wait">새 주문</span>' : mode === "req" ? '<span class="tag wait">📤 노트북 출력 대기</span>' : mode === "prog" ? `<span class="tag go">🚚 ${mins}분 경과</span> ${drvBtn(r.id)} <button class="paybtn addb" data-id="${esc(r.id)}" data-addit="1">＋추가</button>` : canceled(r) ? '<span class="tag cx">✖ 취소됨</span>' : skipped(r) ? '<span class="tag">숨김</span>' : '<span class="tag ok">✔ 완료</span>';
     const label = phoneRole ? (mode === "new" ? "📤 노트북으로 출력" : "📤 다시 출력") : (mode === "new" ? "🖨 출력" : "🖨 다시 출력");
     const act = mode === "prog" ? `<button class="fin" data-id="${esc(r.id)}" data-act="finish">✅ 완료</button> ` : mode === "done" && (canceled(r) || !skipped(r)) ? `<button data-id="${esc(r.id)}" data-act="undo">${canceled(r) ? "↩ 취소 되돌리기" : "↩ 진행 중으로"}</button> ` : "";
     const cx = mode === "done" ? "" : ` <button class="cxb" data-id="${esc(r.id)}" data-cancel="1">✖ 취소</button>`;
@@ -687,7 +709,7 @@
     const row3 = phoneRole && mode === "prog";          // 폰의 진행 중 주문만 버튼 3개를 따로 한 줄로
     const bar = row3 ? `<div class="btn3">${act}<button class="mid" data-id="${esc(r.id)}" data-new="0">다시 출력</button>${cx}</div>` : "";
     return `<div class="ord ${mode === "prog" ? "prog" : mode === "done" ? "fin" + (canceled(r) ? " cxl" : "") : "new"}"><div class="top"><span><b class="no">${esc(o.no || String(r.id).slice(-4).toUpperCase())}</b> <b class="place">${esc(o.place)}</b> <span class="meta">${hm} · ${esc(o.phone)}</span></span>
-      <span>${payBtn(r)} ${tag}${row3 ? "" : ` ${btns}${cx}`}</span>${bar}</div>
+      <span${row3 ? ' class="pills"' : ""}>${payBtn(r)} ${tag}${row3 ? "" : ` ${btns}${cx}`}</span>${bar}</div>
       <ul>${lines}</ul>${tobLine(r)}${o.req ? `<div class="meta u">📝 요청: ${esc(o.req)}</div>` : ""}
       <div class="meta amt">${(() => { const G = grandOf(o); return "상품 " + won(o.sum) + (G.t ? " · 담배 " + won(G.ts) : "") + (G.fin != null ? " · 최종 " + won(G.fin) : " · 배달비 별도") + (G.open ? " (담배 " + G.open + "건 금액 확인)" : ""); })()}</div>${(CS => CS ? `<div class="meta amt"${CS.bad ? ' style="color:#c62828"' : ""}>${CS.bad ? "" : "💰 "}${esc(CS.txt)}</div>` : "")(cashOf(o))}${newPenHtml(r)}${contactHtml(r)}</div>`;
   }
@@ -942,6 +964,7 @@
       openPay(r);
       return;
     }
+    if (b.dataset.addit) { const r = recent.find(x => x.id === b.dataset.id); if (r) openAdd(r); return; }
     if (b.dataset.drv) { const r = recent.find(x => x.id === b.dataset.id); if (r) sendDriver(r); return; }
     if (b.dataset.sms) { const r = pending.concat(recent, requested).find(x => x.id === b.dataset.id); if (r) sendViaPhone(r, Number(b.dataset.sms)); return; }
     if (b.dataset.cancel) { const r = pending.concat(recent, requested).find(x => x.id === b.dataset.id); if (r) openCancel(r); return; }
@@ -1000,6 +1023,160 @@
       $("msg").textContent = "📤 노트북으로 출력을 요청했어요. 몇 초 안에 가게 프린터에서 나와요. (노트북이 켜져 있고 접수 화면이 열려 있어야 해요)";
     } catch (e) { alert("출력 요청에 실패했어요: " + (e.message || e)); }
   }
+  const findItems = (() => {
+    // 글자를 자모로 풀어서 비교 → 띄어쓰기·받침·비슷한 모음·순서가 틀려도 찾음
+    const CHO=[..."ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"],JUNG=[..."ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ"],JONG=["",..."ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ"];
+    const SAME={ㅐ:"ㅔ",ㅒ:"ㅔ",ㅖ:"ㅔ",ㅙ:"ㅚ",ㅞ:"ㅚ",ㄲ:"ㄱ",ㄸ:"ㄷ",ㅃ:"ㅂ",ㅆ:"ㅅ",ㅉ:"ㅈ",ㅋ:"ㄱ",ㅌ:"ㄷ",ㅍ:"ㅂ",ㅊ:"ㅈ"};
+    const clean=s=>String(s||"").toLowerCase().replace(/[^0-9a-z가-힣ㄱ-ㅎㅏ-ㅣ]/g,"");
+    const jamo=s=>[...clean(s)].map(c=>{const k=c.charCodeAt(0)-44032;if(k<0||k>11171)return c;const j=JONG[k%28];return CHO[k/588|0]+JUNG[(k%588)/28|0]+j}).join("").replace(/./g,c=>SAME[c]||c);
+    const cho=s=>[...clean(s)].map(c=>{const k=c.charCodeAt(0)-44032;return k<0||k>11171?c:CHO[k/588|0]}).join("");
+    function near(q,t){let p=Array(t.length+1).fill(0);for(let i=1;i<=q.length;i++){const n=[i];for(let j=1;j<=t.length;j++)n[j]=Math.min(p[j]+1,n[j-1]+1,p[j-1]+(q[i-1]===t[j-1]?0:1));p=n}return Math.min(...p)}
+    const idx=p=>p._x||(p._x={c:clean(p.name),j:jamo(p.name),h:cho(p.name),s:jamo([p.sub,p.cat,p.note,...(p.options||[]).map(o=>o.n||o.name||o)].join(" "))});
+    function one(w,x){const c=clean(w);if(!c)return 1;
+     if(/^[ㄱ-ㅎ]+$/.test(c)){const i=x.h.indexOf(c);return i<0?0:i?.8:.9}
+     const i=x.c.indexOf(c);if(i>=0)return i?.96:1;
+     const q=jamo(w);if(x.j.includes(q))return .9;if(/^[0-9]/.test(c))return 0;
+     const d=near(q,x.j),r=1-d/q.length;let v=q.length>=4&&d<=Math.max(1,Math.floor(q.length*.3))?r*.88:0;
+     if(x.s.includes(q))v=Math.max(v,.6);return v}
+    function search(q,P,n=8){const ws=q.trim().split(/\s+/);return P.map((p,i)=>{const x=idx(p),whole=one(q,x),each=ws.map(w=>one(w,x)),parts=Math.min(...each)>0?each.reduce((a,b)=>a+b,0)/each.length*.97:0;
+     return{p,i,v:Math.max(whole,parts)-x.c.length*.0005}}).filter(r=>r.v>.45).sort((a,b)=>b.v-a.v||a.i-b.i).filter((r,_,a)=>r.v>a[0].v-.3).slice(0,n)}
+    return search;
+  })();
+  const AD_BAR = {"p001":"8809276203908","p002":"8809276203663","p003":"8802774002943","p004":"8801115382003","p005":"8801037013702","p006":"8801121768167","p007":"8801056018900","p008":"8801037087543","p009":"8801056234027","p010":"8801056097899","p011":"8809363883112","p012":"8850389100684","p013":"8801128945073","p014":"8800261386781","p015":"8801382127789","p016":"8801382146544","p017":"8801105915709","p018":"8801056000639","p019":"8801056475017","p020":"8801056005481","p021":"8801001236243","p022":"8801001236199","p023":"8801094017606","p024":"8801056175955","p025":"8801056177584","p026":"8801094112707","p027":"8801056755010","p028":"8801094012403","p029":"8801056190019","p030":"8806102400265","p031":"8806002011837","p032":"1172599100184","p033":"8806002007298","p034":"8801056002725","p035":"8801094362409","p036":"8801056839017","p037":"8801097150034","p038":"8801056098834","p039":"4897036691120","p040":"8801115114727","p041":"8801115114154","p042":"8801069186351","p043":"8801033803031","p044":"88002798","p045":"8801069171067","p046":"8801121190197","p047":"8801382151449","p048":"8806002005805","p049":"8809197840404","p050":"8809197840411","p051":"8809418770367","p052":"8809197840435","p053":"8801056251543","p054":"8801056055202","p055":"8801007171210","p056":"8801047284598","p057":"8801128945745","p064":"8805684006926","p065":"8809265025214","p068":"8801165011908","p061":"8801066260108","p062":"8801123308910","p063":"8801007618807","p066":"8801123304219","p067":"8809013400584","p069":"8801007065946","p070":"8804985123035","p071":"8804985123042","p072":"8804985600802","p073":"8809267019006","p074":"8801063122218","p075":"8809243174835","p076":"8801052032122","p077":"8801045880112","p085":"8801007310572","p078":"8801047123750","p079":"8801007512259","p080":"8801047161585","p081":"8801007403205","p082":"8801045246680","p083":"8801043070331","p084":"8801045290324","p086":"8801007561677","p087":"8801007849805","p088":"8801007526515","p089":"8801007737089","p090":"8801007761749","p095":"8809928401591","p096":"8809429110176","p097":"8801392011887","p098":"8801019998041","p099":"8809247961462","p100":"8801052043852","p101":"8809247961455","p102":"8801045751245","p103":"8809691866061","p104":"8809617944491","p105":"8801005013116","p106":"8801308445287","p107":"8801149404580","p108":"8801308449650","p109":"8801308460266","p110":"8804085032497","p111":"8801149101441","p112":"8803400030323","p113":"8803622001071","p094":"8809081260028","p114":"8801043014809","p115":"8801043015653","p091":"8801155834616","p092":"8801155737580","p093":"8801155601034","p116":"8809885251505","p117":"8801045100210","p118":"4901002166373","p119":"8801007402284","p120":"8801052435596","p121":"8801052801773","p122":"8801052438092","p123":"8801392158964","p124":"8801045440002","p060":"8801024053667","p058":"8801024190225","p059":"8801024130283","p160":"4001686301555","p125":"8809522040530","p126":"8809171770062","p133":"8801019306495","p152":"8801019606557","p146":"8801043036078","p149":"8801117760304","p134":"8801043005814","p153":"8801062380114","p156":"8801062380015","p154":"8801117775001","p150":"8801117798505","p147":"8801117761004","p165":"8801019603426","p148":"8801111611312","p151":"8801043036436","n1795593347075":"8801043036177","p161":"8801111180986","p139":"8801043036238","p127":"8809486993095","p136":"8801043036634","p137":"8801043036597","p138":"8809617949649","p128":"8801062012701","p129":"8801117446901","p166":"8801117276201","p164":"8886467100024","p131":"8801019602498","p130":"8801037088205","p135":"8801117282806","p132":"8801062634415","p140":"8801117534912","p141":"8801062862672","p142":"8801019313219","p143":"8801062873418","p144":"8801111180481","p145":"8801117282202","p155":"8801117777609","p163":"8801007403793","p162":"8801062636822","p159":"80177609","p158":"8801117339708","p157":"8801111187879","p167":"8809267012014","p168":"8809267021269","p169":"8809267014308","p170":"8801235250756","p171":"8801235205831","p172":"8801235205800","p173":"8801235232554","p174":"8801901030033","p175":"8801901021000","p176":"8809164381473","p177":"8801038150024","p178":"8809433667826","p179":"8803583565087","p180":"8809213890079","p181":"8809433666485","p182":"8809433667819","p183":"8809213895029","p184":"8809355829784","p185":"1179218100112","p186":"8809314009615","p187":"8809314008373","p188":"8809314008366","p189":"8806379938430","p190":"8806379959237","p191":"8801235243444","p192":"8806379934791","p193":"8809020248964","p194":"8806128400447","p195":"4550516621351","p196":"8801008002858","p197":"8801038564852","p198":"8809108920393","p199":"8801046057216","p200":"8809115161550","p201":"8809115161567","p202":"8801046846087","p203":"8806011619154","p204":"8801051221695","p205":"8809277640047","p206":"8801594050110","p207":"8809623352006","p208":"8808826038977","p209":"8808826039028","p210":"8809311492670","p211":"8801162186937","p212":"8806011632856","p213":"8801166222419","p214":"8801166098984","p215":"8801166094054","p216":"8801166399807","p217":"8801166359993","p218":"8801260603053","p219":"8809103877586","p220":"8806109197793","p221":"8805178116070","p222":"8806035000853","p223":"8801328109251","p224":"8801328106328","p225":"8809918990494","p226":"4547691439628","p227":"8805095606517","p228":"8809433667659","p229":"8809433660018","p230":"8809433660322","p231":"8809406736733","p232":"8809406736825","p233":"8809406736740","p234":"8809433667680","p235":"8809406736726","p236":"8809406736719","p237":"8809100016742","p238":"8801052431499","p239":"8801013770087","p240":"8809422043884","p241":"8809422041217","p242":"8801013776034","p243":"8809868292242","p244":"6901035622493","p245":"8801048951017","p247":"8801022023679","p249":"8801048953301","p252":"8801030995470","p254":"8802521110266","p255":"8801147121847","p256":"8801048301003","b_cass":"8801858011024","b_cass_lt":"8801858042769","b_terra":"8801119740113","b_terra_lt":"8801119773517","b_kelly":"8801119381019","b_kloud":"8801022919606","b_bud":"8801021213217","b_heineken":"8934822470135","b_asahi":"4901004006813","b_asahi_nama":"4901004058379","b_sapporo":"4901880851446","b_blanc":"8809624621019","b_hoegaarden":"8801021214320","b_stella":"8801021223124","b_kirin":"8801119197054","b_tsingtao":"6901035603232","b_guinness":"5000213030622","b_kozel":"8594404008042","p258":"8801858044701","p260":"8801021083520","p261":"8855796034416","p262":"9329982020877","p263":"8801021105192","p265":"8801119241719","p266":"8809056362412","p268":"5010278103667","p269":"5010278103674","p270":"5010284100070","p271":"5099873046173","p272":"5099873231241","p273":"5000267025209","p275":"5000267014401","p277":"7312040017591","p278":"7312040017683","p279":"8809136182008","p280":"8809136182107","p281":"5010314310837","p282":"7804320656243","p285":"7804300123345","p286":"8802340281086","p287":"7804300131432","p289":"8801062623471","n1795605305909":"8801118250996","p288":"8801104940870","p290":"3415581534290","n1795606322654":"3415581113297","p291":"8801104142373","p292":"8801118250248","p293":"8801104163057","p294":"8809064499933","p295":"8809713222479","n1795593633860":"8801111186582"};
+  // ----- ＋추가: 전화·문자로 더 시킨 상품을 찾아 넣고 → 더 받을 돈 확인 → 저장하고 다시 출력 -----
+  let MENU_ = null, menuAt = 0, AD = null, adSaving = false;
+  const AD_DAN = { "4can": 4, "3can": 3 }, nn = v => Number(v) || 0;
+  async function loadMenu_() {
+    if (MENU_ && Date.now() - menuAt < 600000) return;
+    const j = await (await fetch(URL_ + (URL_.includes("?") ? "&" : "?") + "v=" + Date.now(), { cache: "no-store" })).json();
+    if (!Array.isArray(j.products)) throw new Error("상품 목록이 없어요");
+    SET_ = j.settings || {}; menuAt = Date.now();
+    MENU_ = { P: j.products, L: j.products.flatMap(p => {
+      const os = (Array.isArray(p.options) ? p.options : []).map(x => typeof x === "string" ? { n: x, a: 0 } : x), base = { p, sub: p.sub, cat: p.cat, note: p.note };
+      return os.length ? os.map(x => ({ ...base, o: x.n, name: x.n + " " + p.name, price: Math.max(0, nn(p.price) + nn(x.a)) })) : [{ ...base, o: "", name: p.name, price: nn(p.price) }];
+    }) };
+  }
+  const isLiq_ = p => p.cat === "주류" && !/레몬즙|홍초|상쾌환|컨디션|알디콤|숙취/.test(p.name || "");
+  const bunOf = i => { const p = MENU_ && MENU_.P.find(x => x.name === i.n), b = p && p.bundle; if (!b || !b.group || !nn(b.price)) return null;
+    const req = Math.max(1, Math.floor(nn(b.req) || AD_DAN[b.group] || 4)); return { g: b.group, unit: Math.round(nn(b.price) / req) }; };
+  const rawOf = i => { if (i.r != null) return i.r; if (!i.d) return i.u; const e = MENU_ && MENU_.L.find(x => x.p.name === i.n && x.o === (i.o || "")); return e ? e.price : i.u; };
+  // 추가·빼기를 반영한 새 주문 (N캔 할인은 그 묶음이 바뀌었을 때만 다시 계산, 배달비는 처음 그대로 한 번만)
+  function adCalc() {
+    const o = AD.r.order, old = (o.items || []), keep = old.filter((i, k) => !AD.del.has(k)), xr = nn(o.xr) + (AD.add.length ? 1 : 0);
+    const add = AD.add.map(i => ({ n: i.n, b: i.b, o: i.o, q: i.q, u: i.u, a: i.u * i.q, d: 0, r: i.u, x: xr, ...(i.al ? { al: 1 } : {}) }));
+    const touched = new Set(add.concat(old.filter((i, k) => AD.del.has(k))).map(i => (bunOf(i) || {}).g).filter(Boolean));
+    const lines = keep.concat(add), cnt = {};
+    lines.forEach(i => { const b = bunOf(i); if (b) cnt[b.g] = (cnt[b.g] || 0) + nn(i.q); });
+    const gap = L => L.reduce((a, i) => a + (i.d ? Math.max(0, rawOf(i) - i.u) * i.q : 0), 0), inT = i => touched.has((bunOf(i) || {}).g);
+    const items = lines.map(i => { if (!inT(i)) return i; const b = bunOf(i), raw = rawOf(i), on = cnt[b.g] >= (AD_DAN[b.g] || 4) && b.unit < raw, u = on ? b.unit : raw; return { ...i, r: raw, u, a: u * i.q, d: on ? 1 : 0 }; });
+    const disc = Math.max(0, nn(o.disc) - gap(old.filter((i, k) => inT(i) || AD.del.has(k))) + gap(items.filter(inT)));
+    const sum = items.reduce((a, i) => a + i.a, 0), f0 = o.f0 !== undefined ? o.f0 : o.fee === undefined ? null : o.fee, fo = nn(SET_ && SET_.freeOver);
+    const fee = f0 === null ? null : fo > 0 && sum >= fo ? 0 : f0, ad0 = o.ad0 !== undefined ? o.ad0 : needId(o) ? 1 : 0;
+    const c = { items, sum, disc, fee, final: fee === null ? null : sum + fee, f0, ad0, adult: ad0 || items.some(i => i.al) ? 1 : 0, xr };
+    const G = grandOf({ ...o, ...c }), G0 = grandOf(o);
+    return { c, G, more: fee === null || G0.fin == null ? G.sum - G0.sum : G.fin - G0.fin, off: gap(items) - gap(old) };
+  }
+  function adCash(G) {                                 // 현금 손님: 낼 돈 보기 (손님 화면과 같은 계산)
+    if (G.fin == null || G.open) return [{ u: 0, amt: null, b: "금액에 딱 맞게", s: "거스름돈 없음" }, { u: 10000, amt: null, b: "1만원권으로", s: "거스름돈 확인" }, { u: 50000, amt: null, b: "5만원권으로", s: "거스름돈 확인" }, { u: -1, b: "아직 몰라요", s: "" }];
+    const L = [{ u: 0, amt: G.fin, b: won(G.fin) + " 딱 맞게", s: "거스름돈 없음" }];
+    [10000, 50000].forEach(u => { const a = Math.ceil(G.fin / u) * u; if (!L.some(x => x.amt === a)) L.push({ u, amt: a, b: won(a), s: "거스름돈 " + won(a - G.fin) }); });
+    return L.concat({ u: -1, b: "아직 몰라요", s: "" });
+  }
+  async function openAdd(r) {
+    AD = { r, add: [], del: new Set(), step: 1, pick: undefined };
+    $("addBody").innerHTML = ""; $("addModal").classList.add("open"); drawAdd(); $("adQ").focus();
+    try { await loadMenu_(); AD && (AD.err = ""); } catch (e) { if (AD) AD.err = "상품 목록을 못 불러왔어요. 아래 [직접 적기]로 넣을 수 있어요."; }
+    if (AD && AD.step === 1) { drawRes(); drawPick(); }
+  }
+  const adName = i => esc(i.n) + (i.o ? " [" + esc(i.o) + "]" : "");
+  function drawAdd() {
+    const o = AD.r.order;
+    $("addBody").innerHTML = `<div class="ad-t"><h3>${esc(o.no || "")} ${esc(o.place)}에 상품 추가</h3><button type="button" data-ad="close">닫기</button></div>
+      <input id="adQ" autocomplete="off" placeholder="상품 이름 (틀리게 쳐도 찾아요)"><div id="adRes"></div><div id="adPick"></div>`;
+    $("adQ").addEventListener("input", drawRes); drawRes(); drawPick();
+  }
+  function drawRes() {
+    const q = $("adQ").value.trim(); let h = "";
+    if (AD.err) h += `<div class="nt">${esc(AD.err)}</div>`;
+    else if (!MENU_) h += '<div class="nt">상품 목록을 불러오는 중이에요…</div>';
+    AD.res = q && MENU_ ? findItems(q, MENU_.L, 8).map(x => x.p) : [];
+    h += AD.res.map((e, i) => `<div class="ad-r"><div><b>${adName({ n: e.p.name, o: e.o })}</b><small>${won(e.price)}${e.p.soldOut ? " · 품절 표시된 상품" : ""}</small></div><button type="button" class="ad-plus" data-ad="plus" data-i="${i}">＋ 담기</button></div>`).join("");
+    if (q && MENU_ && !AD.res.length) h += '<div class="nt">비슷한 상품이 없어요. 짧게 다시 쳐 보거나 직접 적어 주세요.</div>';
+    h += AD.man ? `<div class="ad-r" style="display:block"><b>목록에 없는 상품 직접 적기</b><input id="adN" maxlength="40" placeholder="상품 이름" value="${esc(q)}"><input id="adP" inputmode="numeric" placeholder="한 개 금액 (예: 3000)">
+      <label style="display:flex;gap:8px;align-items:center;margin:10px 0;font-weight:700;font-size:14.5px"><input type="checkbox" id="adA" style="width:auto;margin:0"> 술·담배예요 (신분증 확인)</label><button type="button" class="ad-plus" data-ad="man" style="width:100%">＋ 담기</button></div>`
+      : `<button type="button" data-ad="openman" style="margin-top:8px;width:100%">✏️ 목록에 없어요 · 직접 적기</button>`;
+    $("adRes").innerHTML = h;
+  }
+  function drawPick() {
+    const old = (AD.r.order.items || []).map((i, k) => ({ i, k })).filter(z => z.i.x);
+    let h = AD.add.length ? '<div class="ad-h">추가할 상품</div>' + AD.add.map((i, k) => `<div class="ad-r"><div><b>${adName(i)}</b><small>${won(i.u)} × ${i.q} = ${won(i.u * i.q)}</small></div><div class="ad-q"><button type="button" data-ad="dn" data-i="${k}" aria-label="하나 빼기">−</button>${i.q}<button type="button" data-ad="up" data-i="${k}" aria-label="하나 더">＋</button></div></div>`).join("") : "";
+    if (old.length) h += '<div class="ad-h">전에 추가한 상품</div>' + old.map(z => `<div class="ad-r"${AD.del.has(z.k) ? ' style="opacity:.5;text-decoration:line-through"' : ""}><div><b>${adName(z.i)} ×${esc(z.i.q)}</b><small>${won(z.i.a)}</small></div><button type="button" data-ad="del" data-i="${z.k}">${AD.del.has(z.k) ? "되살리기" : "빼기"}</button></div>`).join("");
+    if (AD.add.length || AD.del.size) h += `<button type="button" class="main ad-go" data-ad="next">다음${AD.add.length ? " · " + AD.add.reduce((a, i) => a + i.q, 0) + "개" : ""}</button>`;
+    $("adPick").innerHTML = h;
+  }
+  function addPick(n, oo, u, b, al) {
+    const e = AD.add.find(i => i.n === n && i.o === oo && i.u === u); if (e) e.q = Math.min(99, e.q + 1); else AD.add.push({ n, o: oo, u, b: b || "", q: 1, al });
+    AD.man = false; $("adQ").value = ""; drawRes(); drawPick();
+  }
+  function drawSum() {
+    const { c, G, more, off } = adCalc(), o = AD.r.order, k = payKind(o), G0 = grandOf(o);
+    let h = `<div class="ad-t"><h3>금액이 이렇게 바뀌어요</h3><button type="button" data-ad="back">뒤로</button></div><div style="height:8px"></div>` + AD.add.map(i => `<div class="ad-l" style="color:#0a7a3f;font-weight:700"><span>＋ ${adName(i)} ×${i.q}</span><span>${won(i.u * i.q)}</span></div>`).join("")
+      + (o.items || []).filter((i, z) => AD.del.has(z)).map(i => `<div class="ad-l" style="color:#c62828"><span>− ${adName(i)} ×${esc(i.q)}</span><span>-${won(i.a)}</span></div>`).join("")
+      + (off ? `<div class="ad-l" style="font-weight:700"><span>🍺 묶음 할인 ${off > 0 ? "추가 적용" : "빠짐"}</span><span>${off > 0 ? "-" : "+"}${won(Math.abs(off))}</span></div>` : "")
+      + `<div class="ad-l"><span>처음 최종 금액</span><span>${G0.fin == null ? "배달비 별도" : won(G0.fin)}</span></div>` + (c.fee !== o.fee && c.fee !== null ? `<div class="ad-l"><span>배달비</span><span>${c.fee ? won(c.fee) : "무료"}</span></div>` : "")
+      + `<div class="ad-l b"><span>새 최종 금액</span><span>${G.fin == null ? won(G.sum) + " + 배달비" : won(G.fin)}</span></div><div class="ad-more"><span>${more < 0 ? "손님께 덜 받을 돈" : "손님께 더 받을 돈"}</span><span>${won(Math.abs(more))}</span></div>`;
+    if (k === "bank" || k === "card") h += `<div class="lb" style="font-size:14px">${k === "bank" ? "🏦 이미 입금했으면 위 금액만 더 입금받으세요." : "💳 이미 결제했으면 위 금액만 더 결제하세요."}</div>`;
+    if (k === "cash") {
+      const L = adCash(G);
+      if (AD.pick === undefined) { const w = o.cashU == null ? { u: -1 } : L.find(x => x.u !== -1 && (nn(o.cashU) === 0 ? x.u === 0 : o.cash != null && x.amt != null ? x.amt === o.cash && x.u !== 0 : x.u === nn(o.cashU))); AD.pick = w ? w.u : null; }
+      h += '<div class="ad-h">손님이 현금으로 얼마 내신대요?</div>' + L.map(x => `<button type="button" class="ad-o${AD.pick === x.u ? " on" : ""}" data-ad="cash" data-i="${x.u}"><span>${x.b}</span><span>${x.s}</span></button>`).join("");
+    }
+    if (c.adult && !needId(o)) h += '<div class="nt">🪪 술·담배가 추가돼서 신분증 도장이 찍혀요.</div>';
+    h += `<button type="button" class="main ad-go" data-ad="save" data-p="1">${role === "phone" ? "📤 저장하고 노트북으로 출력" : "🖨 저장하고 다시 출력"}</button><button type="button" class="ad-go" style="margin-top:8px" data-ad="save">저장만 하기</button>`;
+    $("addBody").innerHTML = h;
+  }
+  function closeAdd(force) {
+    if (!AD || adSaving) return;
+    if (!force && (AD.add.length || AD.del.size) && !confirm("아직 저장하지 않았어요. 닫을까요?")) return;
+    AD = null; $("addModal").classList.remove("open"); $("addBody").innerHTML = "";
+  }
+  async function saveAdd(print) {
+    if (adSaving) return;
+    const r = AD.r, o = r.order, { c, G } = adCalc();
+    if (!c.items.length) { alert("상품이 하나는 있어야 해요."); return; }
+    if (payKind(o) === "cash") {
+      if (AD.pick === null) { alert("손님이 얼마를 낼지 골라 주세요. 모르면 [아직 몰라요]를 누르세요."); return; }
+      const x = adCash(G).find(z => z.u === AD.pick); if (x && x.u !== -1) { c.cashU = x.u; c.cash = x.amt; }
+    }
+    adSaving = true; $("addBody").querySelectorAll("button").forEach(b => b.disabled = true);
+    try {
+      const d = await post({ action: "editOrder", pin: PIN, id: r.id, rev: nn(o.rev), print: print && role === "phone" ? 1 : 0, order: c });
+      const nr = { ...r, order: d.order }; recent = recent.map(x => x.id === r.id ? nr : x); adSaving = false; closeAdd(true); render();
+      if (print && role !== "phone") { queue.push({ ...nr, test: true }); runQueue(); }
+      await poll();
+      $("msg").textContent = "＋ 상품을 추가했어요." + (print ? role === "phone" ? " 몇 초 안에 가게 프린터에서 나와요." : " 다시 출력해요." : "");
+    } catch (e) {
+      adSaving = false; $("addBody").querySelectorAll("button").forEach(b => b.disabled = false);
+      alert(/형식/.test(e.message || "") ? "서버를 새 버전으로 바꿔야 상품을 추가할 수 있어요. 아직 저장되지 않았어요." : "저장하지 못했어요.\n" + (e.message || e)); poll();
+    }
+  }
+  $("addModal").addEventListener("click", e => {
+    if (e.target.id === "addModal") { closeAdd(); return; }
+    const b = e.target.closest("[data-ad]"); if (!b || !AD) return;
+    const a = b.dataset.ad, i = Number(b.dataset.i);
+    if (a === "close") closeAdd();
+    else if (a === "plus") { const x = AD.res[i]; addPick(x.p.name, x.o, x.price, x.p.bar || (SHOP === "bingsu" ? "" : AD_BAR[x.p.id]), isLiq_(x.p)); }
+    else if (a === "openman") { AD.man = true; drawRes(); $($("adN").value ? "adP" : "adN").focus(); }
+    else if (a === "man") { const n = $("adN").value.replace(/\s+/g, " ").trim(), p = Number($("adP").value.replace(/[^\d]/g, "")); if (!n) { alert("상품 이름을 적어 주세요."); return; } if (!(p >= 100 && p <= 1000000)) { alert("한 개 금액을 원 단위로 적어 주세요. (예: 3000)"); return; } addPick(n, "", p, "", $("adA").checked); }
+    else if (a === "up") { AD.add[i].q = Math.min(99, AD.add[i].q + 1); drawPick(); }
+    else if (a === "dn") { if (--AD.add[i].q < 1) AD.add.splice(i, 1); drawPick(); }
+    else if (a === "del") { AD.del.has(i) ? AD.del.delete(i) : AD.del.add(i); drawPick(); }
+    else if (a === "next") { AD.pick = undefined; AD.step = 2; drawSum(); }
+    else if (a === "back") { AD.step = 1; drawAdd(); }
+    else if (a === "cash") { AD.pick = i; drawSum(); }
+    else if (a === "save") saveAdd(!!b.dataset.p);
+  });
+
   const SAMPLE = { id: "TEST", test: true, order: { no: "K482", t: Date.now(), place: "○○펜션 201호", pension: "○○펜션", zone: "백둔리", dir: "▶", zv: 2, phone: "010-1234-5678",
     items: [{ n: "테스트 상품 A (이름이 길어도 줄바꿈 확인용)", o: "옵션", q: 2, u: 3500, a: 7000, d: 0 }, { n: "테스트 상품 B", o: "", q: 1, u: 15000, a: 15000, d: 1 }],
     tobacco: "에쎄 체인지 1갑, 말보로 레드 2", tob: [{ r: "에쎄 체인지 1갑", q: 1, k: "에쎄체인지", m: "에쎄체인지1mg", c: [] }, { r: "말보로 레드 2", q: 2, k: "말보로레드", m: "말보로레드BOX", c: [] }], pay: "카드결제", req: "문 앞에 놓고 벨 눌러 주세요", sum: 22000, disc: 500, fee: 3000, final: 25000 } };
