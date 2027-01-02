@@ -312,7 +312,7 @@
     const dir = o.zv === 2 ? o.dir : (FLIP[o.dir] || o.dir), d = DIR_SVG[dir] ? dir : "";
     const icon = d ? `<svg viewBox="0 0 100 100"><rect width="100" height="100" rx="14" fill="#000"/>${DIR_SVG[d]}</svg>` : `<svg viewBox="0 0 100 100"></svg>`;
     const name = o.pension || o.place || "";
-    return `<div class="zh">${icon}<div class="zt"><div class="zr">${esc(d ? (o.zone || "") : "")}</div><div class="zp">${esc(name)}</div></div>${needId(o) ? '<div class="idstamp">신분증</div>' : ""}</div><div class="zl"></div>`;
+    return `<div class="zh">${icon}<div class="zt"><div class="zr">${esc(d && !(d === "●" && /근거리/.test(o.zone || "")) ? (o.zone || "") : "")}</div><div class="zp">${esc(name)}</div></div>${needId(o) ? '<div class="idstamp">신분증</div>' : ""}</div><div class="zl"></div>`;
   }
 
   // ----- 80mm 영수증 만들기 -----
@@ -431,9 +431,10 @@
     const qtyTotal = (o.items || []).reduce((a, i) => a + (Number(i.q) || 0), 0) + (T ? T.qty : 0);   // 총수량 (담배 포함, 포스기 총 수량과 대조용)
     const qtyLine = qtyTotal > 0 ? `<div class="qtyl"><span>총수량</span><span>${qtyTotal}개</span></div>` : "";
     const req = o.req ? `<div class="tb">★ 요청사항<br><span class="ul">${esc(o.req)}</span></div>` : "";
-    const tob = T ? `<div class="tb">★ 담배 (최소주문 미포함)</div>` + T.L.map(x => `
-      <div class="it"><span class="bx">☐</span><span class="nm">${esc(x.n || x.r)}${x.n ? "" : " ❓"}</span><span class="qt">×${esc(x.q)}</span></div>
-      <div class="amt">${x.p != null ? won(x.p) + " × " + esc(x.q) + " = " + won(x.a) : "금액 확인 (손님 글: " + esc(x.r) + ")"}</div>`).join("") : "";
+    // 담배는 품목 맨 밑에 바로 붙여 찍음 (따로 떨어져 있으면 담을 때 빠뜨리기 쉬워서). 추가 주문서에서는 앞 주문서에 이미 있던 것이라 작은 줄로
+    const tob = !T ? "" : T.L.map(x => fresh.length ? `<div class="oldit"><span>담배 ${esc(x.n || x.r)}${x.n ? "" : " ❓"} ×${esc(x.q)}</span><span>${x.p != null ? won(x.a) : "금액 확인"}</span></div>` : `
+      <div class="it"><span class="bx">☐</span><span class="nm">[담배] ${esc(x.n || x.r)}${x.n ? "" : " ❓"}</span><span class="qt">×${esc(x.q)}</span></div>
+      <div class="amt">${x.p != null ? won(x.p) + " × " + esc(x.q) + " = " + won(x.a) : "금액 확인 (손님 글: " + esc(x.r) + ")"}</div>`).join("");
     const cardInfo = payKind(o) === "card" && r.card && r.card.num ? `<div class="tb">💳 카드결제<br>번호 ${esc(String(r.card.num).replace(/(\d{4})(?=\d)/g, "$1 "))}<br>유효기간 ${esc(r.card.exp)}</div>` : "";
     const payLine = o.pay ? `<div class="tt"><span>결제</span><span>${esc(o.pay)}</span></div>` : "";
     const CS = cashOf(o), cashLine = CS ? `<div class="tt"><span>손님이 낼 돈</span><span>${CS.give}</span></div><div class="tt" style="font-weight:800"><span>거스름돈</span><span>${CS.chg}</span></div>` : "";
@@ -455,8 +456,8 @@
       <div class="phone">${esc(o.phone)}</div>
       <div class="hr2"></div>
       ${items}
-      ${qtyLine}
       ${tob}
+      ${qtyLine}
       ${req}
       ${cardInfo}
       <div class="hr"></div>
