@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>설정 옮기기</title>
+<!-- 폰의 접수 화면(store.html)에 저장된 설정을 '가게 주문' 앱으로만 건네요. 인터넷으로는 아무것도 보내지 않아요. -->
+<style>body{margin:0;min-height:100vh;display:grid;place-content:center;gap:16px;padding:28px;font:500 17px/1.6 "Noto Sans KR",system-ui,sans-serif;color:#1d2226;background:#fff;word-break:keep-all}h1{font-size:25px;line-height:1.35;margin:0}p{margin:0;color:#5b646b}a.b{display:block;text-align:center;background:#1d2226;color:#fff;text-decoration:none;font-weight:700;padding:17px;border-radius:12px}@media(prefers-color-scheme:dark){body{background:#14181b;color:#f1f3f4}p{color:#a9b2b8}a.b{background:#f1f3f4;color:#14181b}}</style></head>
+<body><h1 id="h"></h1><p id="p"></p><a class="b" id="b" hidden>가게 주문 앱으로 보내기</a>
+<script>
+const g=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}},c={p1:g('sevenStorePin'),u1:g('sevenStoreUrl'),n1:g('sevenStoreName'),p2:g('sevenStorePin_bingsu'),u2:g('sevenStoreUrl_bingsu'),n2:g('sevenStoreName_bingsu'),h1:g('smsHook1'),h2:g('smsHook2')};
+const S=(i,t)=>document.getElementById(i).textContent=t;
+if(c.p1||c.p2){if(!c.p1)c.p1=c.p2;S('h','저장된 설정을 찾았어요');S('p','아래 단추를 누르면 이 폰의 가게 주문 앱으로 옮겨져요. 인터넷으로는 보내지 않아요.');
+const b=document.getElementById('b');b.hidden=false;b.href='intent://setup#Intent;scheme=gagejumun;package=kr.gapyeong.orders;S.conf='+encodeURIComponent(JSON.stringify(c))+';end'}
+else{S('h','여기에는 저장된 설정이 없어요');S('p','평소 접수 화면을 보던 인터넷 앱(크롬이나 삼성 인터넷)에서 열어야 찾을 수 있어요. 어려우면 가게 주문 앱으로 돌아가 PIN을 직접 적어 주세요.')}
+</script></body></html>

@@ -1248,6 +1248,20 @@
   window.addEventListener("focus", () => { if (running) poll(); });
   // 저장된 설정이 있으면 새로고침·앱 아이콘으로 열 때 설정 화면 없이 바로 주문 받기 시작 (설정을 바꾸려면 ⚙ 설정)
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}   // 브라우저가 저장값을 함부로 지우지 않게 요청
+  // ----- 가게 주문 앱(app.html)이 쓰는 문: 화면만 새로 그리고, 계산·문자·서버 일은 모두 이 파일의 기능을 그대로 써요 (여기를 고치면 앱도 같이 바뀜) -----
+  window.storeApi = {
+    snap: () => ({ running, shopName, lastOk, conn: $("stConn").textContent, bad: $("stConn").classList.contains("bad"), msg: $("msg").textContent, closed: bizClosed, why: bizWhy, delay: wxDelay, delayWhy, pending, requested, recent }),
+    conf: () => ({ name: shopName, url: URL_, pin: PIN, h1: GL("smsHook1"), h2: GL("smsHook2"), otherUrl: OTHER.url }),
+    configure(c) { if (c.name) $("inName").value = c.name; $("inUrl").value = c.url; $("inPin").value = c.pin; $("inHook1").value = c.h1 || ""; $("inHook2").value = c.h2 || ""; const p = document.querySelector('input[name=role][value=phone]'); if (p) p.checked = true; start(); },
+    poll, requestPrint, setDone, doCancel, async skip(id) { await post({ action: "printed", pin: PIN, ids: [id], status: "skip", req: "" }); printed.add(id); savePrinted(); await poll(); }, sms: (r, k) => sendViaPhone(r, k, true), hookOk, hooks: HOOKS.map(h => h[0].slice(1)),
+    canceled, skipped, payKind, grandOf, cashOf, needId, amountOf, telOf, orderText: r => canceled(r) ? cancelText(r) : orderText(r), cancelText, driverText,
+    isNewPen, penAdded: id => penDone().includes(id), openPenAdd, savePen, loadSet: loadSet_, zones: () => SET_ && SET_.zones && SET_.zones.length ? SET_.zones.map(z => z.r) : PEN_ZONES, guessPen,
+    async feeImage() { FEE_IMG = null; await feeImage_(); return FEE_IMG ? FEE_IMG.toDataURL("image/png") : ""; },
+    openAdd, closeAdd, saveAdd, adCalc, adCash, ad: () => AD, menuReady: () => !!MENU_, find: q => MENU_ ? findItems(q, MENU_.L, 8).map(x => x.p) : [],
+    addItem: e => addPick(e.p.name, e.o, e.price, e.p.bar || (SHOP === "bingsu" ? "" : AD_BAR[e.p.id]), isLiq_(e.p)), addManual: (n, p, al) => addPick(n, "", p, "", al),
+    async setClosed(closed, why) { const d = await post({ action: "setClosed", pin: PIN, closed, why: why || "" }); setBiz_(d.closedUntil, d.bizOpen, d.closedWhy, d.delay, d.delayWhy); },
+    async setDelay(why) { const d = await post({ action: "setDelay", pin: PIN, on: !!why, why: why || "" }); lastDelay = d.delay; setBiz_(bizClosed ? 1 : 0, bizOpenNow, bizWhy, d.delay, d.delayWhy); }
+  };
   if (/^https:\/\/script\.google\.com\//.test(URL_) && PIN && !/[?&]setup=1/.test(location.search)) start();
 })();
 </script>
