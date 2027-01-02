@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex"><meta name="theme-color" content="#1d2226">
 <title>가게 주문</title><link rel="icon" href="icon-192.png">
 <!-- 가게 주문 앱 화면. 주문·계산·문자·서버 일은 아래 숨은 두 창(store.html)이 하고, 이 파일은 보여 주기만 해요. -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f1f2f3,#0f1113);--card:light-dark(#fff,#1b1e21);--ink:light-dark(#15181b,#f3f4f5);--sub:light-dark(#5d656d,#a4acb4);--line:light-dark(#e4e6e8,#30353a);--soft:light-dark(#f1f2f3,#282c31);--seven:#00704a;--bing:#c9480a;--all:#1d2226;--go:light-dark(#15181b,#f3f4f5);--goink:light-dark(#fff,#15181b);--cash:light-dark(#fff3c9,#3d3411);--cashink:light-dark(#5b4300,#ffe08a);--red:light-dark(#c8261f,#ff8a80);--out:light-dark(#d9dcdf,#000)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -218,14 +218,18 @@ A.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.dis
 A.addEventListener('input',e=>{const t=e.target;if(t.id==='q'){S.q=t.value;document.getElementById('ls').innerHTML=hits()}if(t.id==='aq'){S.q=t.value;S.sure=0;document.getElementById('ar').innerHTML=res()}});
 // 앱(안드로이드)이 부르는 것: 뒤로 단추 · 알림 눌러 열기 · 설정 가져오기 · 권한 바뀜
 window.appBack=()=>{if(S.busy)return true;if(S.sh){if(D.x()===1){toastOnly();return true}draw(1);return true}if(S.det||S.pg&&SK.every(k=>snap(k)?.running)){D.back();draw(1);return true}if(S.tab!=='ord'){S.tab='ord';draw();return true}return false};
-window.appOpen=key=>{S.want=key||'';S.sh=S.pg=S.det=null;S.tab='ord';S.shop='all';SK.forEach(k=>api(k)?.poll());tick()};
+// 알림을 누르면 그 가게 주문 목록으로. 앱이 이미 받아 둔 주문을 바로 보여 줌
+window.appOpen=key=>{const k=String(key||'').split(':')[0];if(S.busy)return;S.sh=S.det=null;if(SK.every(z=>snap(z)?.running))S.pg=null;S.q='';S.tab='ord';S.shop=SK.includes(k)?k:'all';SK.forEach(feed);draw();SK.forEach(z=>api(z)?.poll())};
+window.appFeed=k=>{if(up&&feed(k))tick()};
+window.appIdle=()=>!S.busy&&!S.sh&&!S.pg&&!S.det&&!!up;
 window.appImport=s=>{try{const p=JSON.parse(s);if(!p.p1)throw 0;if(setup(p)){S.pg=null;say('설정을 가져왔어요')}else S.sh=['err',errs.join('\n')]}catch(e){S.sh=['err','저장된 설정을 찾지 못했어요. 아래 칸에 직접 적어 주세요.']}draw()};
-window.appRefresh=()=>{SK.forEach(k=>api(k)?.poll());if(!S.sh&&S.pg!=='setp')draw(1)};
+window.appRefresh=()=>{SK.forEach(feed);SK.forEach(k=>api(k)?.poll());if(!S.sh&&S.pg!=='setp')draw(1)};
 let up=0;
-function tick(){if(!SK.every(api))return;if(!up){up=1;SK.forEach(hook);if(!SK.every(k=>snap(k).running))S.pg='setp';else pushConf();draw();try{N&&N.ready()}catch(e){}return}
-load();if(S.want&&by(S.want)){S.det=S.want;S.want='';draw();return}const c=document.getElementById('cn');if(c)c.innerHTML=conn();
+function feed(k){try{const r=N&&N.orders?N.orders(k):'';if(!r)return false;const i=r.indexOf('|');return api(k).feed(JSON.parse(r.slice(i+1)),+r.slice(0,i))}catch(e){return false}}
+function tick(){if(!SK.every(api))return;if(!up){up=1;SK.forEach(hook);if(!SK.every(k=>snap(k).running))S.pg='setp';else{pushConf();SK.forEach(feed)}draw();try{N&&N.ready()}catch(e){}return}
+load();const c=document.getElementById('cn');if(c)c.innerHTML=conn();
 if(S.busy||S.sh||S.pg==='setp')return;const s=mkSig();if(s===sig)return;if(S.pg==='find'){sig=s;document.getElementById('ls').innerHTML=hits();return}draw(1)}
-setInterval(tick,1000);SK.forEach(k=>F[k].addEventListener('load',()=>setTimeout(tick,50)));tick();
+setInterval(tick,1000);const go=setInterval(()=>{if(up)clearInterval(go);else tick()},60);SK.forEach(k=>F[k].addEventListener('load',()=>setTimeout(tick,50)));tick();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)window.appRefresh()});
 }
 </script>
